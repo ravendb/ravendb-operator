@@ -136,6 +136,7 @@ For a deeper dive into each aspect of the spec, see the dedicated examples and d
   - NGINX: [examples/networking/external_access/nginx/README.md](examples/networking/external_access/nginx/readme.md)
 - **Storage options** [examples/storage/README.md](examples/storage/readme.md)
 - **Cluster bootstrapping** [examples/cluster/README.md](examples/cluster/readme.md)
+- **Nutanix Kubernetes Platform (NKP)** [examples/nutanix-nkp/readme.md](examples/nutanix-nkp/readme.md)
 
 Below is an **example** of a **Let's Encrypt–based** cluster using the **AWS-NLB** external access mode and **Perssist/Restoring Data**. 
 

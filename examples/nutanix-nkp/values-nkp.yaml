@@ -1,0 +1,39 @@
+traefik:
+  entryPoints:
+    https: websecure
+    tcp: websecure
+
+spec:
+  image: ravendb/ravendb:latest
+  mode: None
+  domain: ravendb.example.com
+  nodes:
+    - tag: a
+      publicServerUrl: https://a.ravendb.example.com:443
+      publicServerUrlTcp: tcp://a-tcp.ravendb.example.com:443
+    - tag: b
+      publicServerUrl: https://b.ravendb.example.com:443
+      publicServerUrlTcp: tcp://b-tcp.ravendb.example.com:443
+    - tag: c
+      publicServerUrl: https://c.ravendb.example.com:443
+      publicServerUrlTcp: tcp://c-tcp.ravendb.example.com:443
+  externalAccessConfiguration:
+    type: ingress-controller
+    ingressControllerContext:
+      ingressClassName: traefik
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+    limits:
+      memory: 4Gi
+  scheduling:
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+  storage:
+    data:
+      size: 50Gi
+      storageClassName: nutanix-volume
+    deletionPolicy: Retain
