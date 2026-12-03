@@ -57,6 +57,9 @@ The operator chart exposes a small surface focused on the controller deployment 
 | `controllerManager.image.tag` | `latest` | Controller image tag. Falls back to `appVersion` if empty. |
 | `controllerManager.replicaCount` | `1` | Controller replica count. |
 | `controllerManager.resources` | requests `10m` CPU / `64Mi`, limits `500m` CPU / `512Mi` | Controller pod resource requests/limits. |
+| `metrics.enabled` | `true` | Serve controller metrics over HTTPS on port 8443. |
+| `metrics.serviceMonitor.enabled` | `false` | Render a Prometheus Operator `ServiceMonitor` for the metrics Service. |
+| `metrics.serviceMonitor.labels` | `{}` | Extra labels on the `ServiceMonitor`, such as the one your Prometheus selects by. |
 
 See [`values.yaml`](values.yaml) for inline documentation.
 
@@ -105,6 +108,12 @@ kubectl annotate secret ravendb-certs-c       helm.sh/resource-policy=keep -n <n
 ```
 
 After upgrading, those Secrets remain in the namespace as orphans (no longer tracked by any Helm release). Either adopt them via the `ravendb-cluster` chart in BYO mode (point its `secrets.<slot>.name` values at the existing Secret names) or delete them manually with `kubectl delete secret ...` once you are sure they are no longer referenced.
+
+## Metrics
+
+The controller serves Prometheus metrics over HTTPS on port 8443, behind the `ravendb-operator-metrics` Service. Requests are authenticated with the caller's ServiceAccount token and authorized against the `ravendb-operator-metrics-reader` ClusterRole, which the Prometheus role of kube-prometheus-stack already covers.
+
+With the Prometheus Operator installed, set `metrics.serviceMonitor.enabled=true` and put the label your Prometheus selects ServiceMonitors by into `metrics.serviceMonitor.labels`. Set `metrics.enabled=false` to turn the endpoint off.
 
 ## Upgrade
 

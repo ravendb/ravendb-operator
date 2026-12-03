@@ -24,3 +24,15 @@ controllerManager:
       cpu: 500m
       memory: 512Mi
 
+# Controller metrics, served over HTTPS on port 8443. Scrapers authenticate
+# with their ServiceAccount token and need the ravendb-operator-metrics-reader
+# ClusterRole (kube-prometheus-stack's Prometheus role already grants it).
+metrics:
+  enabled: true
+  serviceMonitor:
+    # Requires the Prometheus Operator CRDs (monitoring.coreos.com).
+    enabled: false
+    # Extra labels for the ServiceMonitor, e.g. the label your Prometheus
+    # instance selects ServiceMonitors by.
+    labels: {}
+

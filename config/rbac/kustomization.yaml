@@ -1,3 +1,4 @@
 resources:
   - operator_rbac.yaml
   - leader_election_rbac.yaml
+  - metrics_auth_role.yaml
