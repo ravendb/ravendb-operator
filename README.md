@@ -233,6 +233,7 @@ spec:
   - Register the ClusterAdmin client certificate on the first node through the RavenDB REST API.
   - Form the cluster (leader + members/watchers) based on `spec.nodes`.
   - Rerun safely over existing data: nodes that already belong to the cluster are skipped, and a node that lost its data is rejoined.
+- Every attempt runs in its own pod, and failed attempts stay in the namespace with their logs (`kubectl logs -l job-name=ravendb-cluster-init`). `BootstrapCompleted` turns `BootstrapFailed` only once the `Job` gives up retrying.
 - Declarative definition of node topology, URLs, and certificate references.
 
 #### External Access Management
