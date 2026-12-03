@@ -1,39 +1,53 @@
 #!/bin/bash
 
+KUBE_API="https://kubernetes.default.svc"
+SERVICE_ACCOUNT_DIR="/var/run/secrets/kubernetes.io/serviceaccount"
 
-function update_secret {
-    # read stdin
-    echo "Reading certificate from stdin..."
-    read -re new_cert
-    
-    # install deps
-    mkdir -p "$HOME/bin"
-    curl -sL "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" \
-      -o "$HOME/bin/kubectl"
-    chmod +x "$HOME/bin/kubectl"
-    export PATH="$HOME/bin:$PATH"
+function kube_api() {
+    curl -sS --fail \
+        --cacert "$SERVICE_ACCOUNT_DIR/ca.crt" \
+        -H "Authorization: Bearer $(cat "$SERVICE_ACCOUNT_DIR/token")" \
+        "$@"
+}
 
-    ns="${POD_NAMESPACE:?POD_NAMESPACE is required}"
-    cr_name=$(kubectl -n "$ns" get ravendbcluster -o jsonpath='{.items[0].metadata.name}')
+function certificate_secret_name() {
+    local ns=$1
+    local cluster
+    cluster=$(kube_api "$KUBE_API/apis/ravendb.ravendb.io/v1/namespaces/$ns/ravendbclusters" | jq '.items[0]')
 
     if [ "$RAVEN_Setup_Mode" = "LetsEncrypt" ]; then
-        secret_name=$(kubectl -n "$ns" get ravendbcluster "$cr_name" -o "jsonpath={.spec.nodes[?(@.tag=='$NODE_TAG')].certSecretRef}")
+        jq -r --arg tag "$NODE_TAG" '.spec.nodes[] | select(.tag == $tag) | .certSecretRef' <<< "$cluster"
     fi
 
     if [ "$RAVEN_Setup_Mode" = "None" ]; then
-        secret_name=$(kubectl -n "$ns" get ravendbcluster "$cr_name" -o "jsonpath={.spec.clusterCertSecretRef}")
+        jq -r '.spec.clusterCertSecretRef' <<< "$cluster"
     fi
+}
 
-    previous_content=$(kubectl get secret "$secret_name" -n "$ns" -o jsonpath='{.data.server\.pfx}')
+function server_pfx_of_secret() {
+    local ns=$1
+    local secret_name=$2
+    kube_api "$KUBE_API/api/v1/namespaces/$ns/secrets/$secret_name" | jq -r '.data["server.pfx"]'
+}
+
+function update_secret {
+    echo "Reading certificate from stdin..."
+    read -re new_cert
+
+    ns="${POD_NAMESPACE:?POD_NAMESPACE is required}"
+    secret_name=$(certificate_secret_name "$ns")
+
+    previous_content=$(server_pfx_of_secret "$ns" "$secret_name")
     echo "Previous secret (first 80 chars): ${previous_content:0:80}"
 
-    # update secret
-    echo "Updating server certificate on node server by updating ravendb-certs secret"
-    kubectl get secret "$secret_name" -o json -n "$ns" | \
-        jq ".data[\"server.pfx\"]=\"$new_cert\"" | \
-        kubectl apply -f -
+    echo "Updating server certificate on node server by updating the $secret_name secret"
+    jq -n --arg pfx "$new_cert" '{data: {"server.pfx": $pfx}}' | \
+        kube_api -X PATCH \
+            -H "Content-Type: application/merge-patch+json" \
+            --data-binary @- \
+            "$KUBE_API/api/v1/namespaces/$ns/secrets/$secret_name" >/dev/null
 
-    content=$(kubectl get secret "$secret_name" -n "$ns" -o jsonpath='{.data.server\.pfx}')
+    content=$(server_pfx_of_secret "$ns" "$secret_name")
     echo "New secret (first 80 chars): ${content:0:80}"
 
     if [[ $previous_content == "$content" ]]; then

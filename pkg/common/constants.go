@@ -51,6 +51,7 @@ const (
 	BootstrapperHookVolumeName = "ravendb-bootstrapper-hook"
 	RavenDbNodeServiceAccount  = "ravendb-ops-sa"
 	RavenDbBootstrapperJob     = "ravendb-cluster-init"
+	RavenDbDisruptionBudget    = "ravendb-nodes"
 )
 
 // labels
@@ -82,7 +83,7 @@ const (
 )
 
 // CurrentPodTemplateRevision identifies the generated PodTemplate; missing means legacy.
-const CurrentPodTemplateRevision = "1"
+const CurrentPodTemplateRevision = "2"
 
 // internal ports
 const (
@@ -93,6 +94,14 @@ const (
 const (
 	RavenDBUID int64 = 999
 	RavenDBGID int64 = 999
+)
+
+const RavenDBAlivePath = "/setup/alive"
+
+const (
+	BootstrapperCPURequest    = "50m"
+	BootstrapperMemoryRequest = "64Mi"
+	BootstrapperMemoryLimit   = "256Mi"
 )
 
 // ingress controller types

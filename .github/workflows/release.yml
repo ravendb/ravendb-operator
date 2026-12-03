@@ -3,7 +3,8 @@ name: Release
 # Phase 2 of the two-phase release flow.
 # Triggers: merge of a `release:auto`-labeled PR, OR manual workflow_dispatch.
 # Order: pre-flight creds → version + tag-existence check → build single-arch
-# local image → install.yaml smoke → multi-arch push → tag → GH Release.
+# local image → install.yaml smoke → multi-arch push → OCI Helm charts → tag →
+# GH Release.
 # Smoke failure leaves nothing on DockerHub (push is gated behind smoke).
 #
 # This workflow does NOT validate the OLM bundle — that's release-artifacts-ci.yml's
@@ -24,6 +25,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   publish:
@@ -222,6 +224,23 @@ jobs:
           echo "$ARCHS" | grep -q '^linux/amd64$' || { echo "::error::amd64 manifest missing"; exit 1; }
           echo "$ARCHS" | grep -q '^linux/arm64$' || { echo "::error::arm64 manifest missing"; exit 1; }
 
+      - uses: azure/setup-helm@v4
+
+      - name: Push Helm charts to the OCI registry
+        id: oci_charts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          OCI_REPOSITORY="oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+          CLUSTER_CHART_VERSION=$(awk '/^version:/ {print $2}' helm/cluster-chart/Chart.yaml)
+          echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "helm/ravendb-operator-${VERSION}.tgz" "$OCI_REPOSITORY"
+          helm push "helm/ravendb-cluster-${CLUSTER_CHART_VERSION}.tgz" "$OCI_REPOSITORY"
+          echo "operator_chart=${OCI_REPOSITORY}/ravendb-operator:${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "cluster_chart=${OCI_REPOSITORY}/ravendb-cluster:${CLUSTER_CHART_VERSION}" >> "$GITHUB_OUTPUT"
+
       - name: Push git tag
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -250,6 +269,8 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
           IMG: ${{ steps.ver.outputs.img }}
           RELEASE_URL: ${{ steps.gh_release.outputs.url }}
+          OPERATOR_CHART: ${{ steps.oci_charts.outputs.operator_chart }}
+          CLUSTER_CHART: ${{ steps.oci_charts.outputs.cluster_chart }}
         run: |
           DIGEST=$(docker buildx imagetools inspect "${IMG}" --format '{{.Manifest.Digest}}' 2>/dev/null || echo "(unknown)")
           PLATFORMS=$(docker buildx imagetools inspect "${IMG}" 2>/dev/null | awk '/Platform:/ {print $2}' | paste -sd ", " -)
@@ -262,6 +283,8 @@ jobs:
             echo "| Image (latest) | \`ravendb/ravendb-operator:latest\` |"
             echo "| Manifest digest | \`${DIGEST}\` |"
             echo "| Platforms | ${PLATFORMS:-(unknown)} |"
+            echo "| Operator chart (OCI) | \`${OPERATOR_CHART:-(unknown)}\` |"
+            echo "| Cluster chart (OCI) | \`${CLUSTER_CHART:-(unknown)}\` |"
             echo "| Git tag | \`v${VERSION}\` |"
             echo "| GitHub Release | ${RELEASE_URL:-(unknown)} |"
             echo ""

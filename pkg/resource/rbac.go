@@ -66,16 +66,6 @@ func BuildRavenDBOpsRBAC(cluster *ravendbv1.RavenDBCluster) []client.Object {
 				Resources: []string{"secrets"},
 				Verbs:     []string{"get", "patch", "update"},
 			},
-			{
-				APIGroups: []string{""},
-				Resources: []string{"pods"},
-				Verbs:     []string{"get", "list", "watch"},
-			},
-			{
-				APIGroups: []string{""},
-				Resources: []string{"pods/exec"},
-				Verbs:     []string{"create"},
-			},
 		},
 	}
 

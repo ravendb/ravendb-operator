@@ -80,12 +80,13 @@ type IngressFact struct {
 }
 
 type JobFact struct {
-	Name      string
-	Namespace string
-	Succeeded bool
-	Active    int32
-	Failed    int32
-	Completed bool
+	Name           string
+	Namespace      string
+	Succeeded      bool
+	Active         int32
+	Failed         int32
+	Completed      bool
+	GaveUpRetrying bool
 }
 
 type SecretFact struct {

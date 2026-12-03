@@ -80,10 +80,13 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: buildPodTemplateObjectMeta(labels),
 				Spec: corev1.PodSpec{
-					Containers:         containers,
-					Volumes:            volumes,
-					Affinity:           affinity,
-					ServiceAccountName: common.RavenDbNodeServiceAccount,
+					Containers:                containers,
+					Volumes:                   volumes,
+					Affinity:                  affinity,
+					NodeSelector:              buildNodeSelector(cluster),
+					Tolerations:               buildTolerations(cluster),
+					TopologySpreadConstraints: buildTopologySpreadConstraints(cluster),
+					ServiceAccountName:        common.RavenDbNodeServiceAccount,
 
 					// Treat port 443 as unprivileged so RavenDB needs no capability.
 					SecurityContext: buildPodSecurityContext(corev1.Sysctl{
@@ -92,16 +95,29 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 					}),
 				},
 			},
-			VolumeClaimTemplates: volumeClaims,
+			VolumeClaimTemplates:                 volumeClaims,
+			PersistentVolumeClaimRetentionPolicy: buildVolumeClaimRetentionPolicy(cluster),
 		},
 	}
 
 	return sts, nil
 }
 
+func buildVolumeClaimRetentionPolicy(cluster *ravendbv1.RavenDBCluster) *appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy {
+	whenDeleted := appsv1.RetainPersistentVolumeClaimRetentionPolicyType
+	if cluster.Spec.StorageSpec.DeletionPolicy == ravendbv1.VolumeDeletionPolicyDelete {
+		whenDeleted = appsv1.DeletePersistentVolumeClaimRetentionPolicyType
+	}
+
+	return &appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
+		WhenDeleted: whenDeleted,
+		WhenScaled:  appsv1.RetainPersistentVolumeClaimRetentionPolicyType,
+	}
+}
+
 
 func buildContainers(image string, env []corev1.EnvVar, ports []corev1.ContainerPort, mounts []corev1.VolumeMount, ipp corev1.PullPolicy, cluster *ravendbv1.RavenDBCluster) []corev1.Container {
-	rdbContainer := BuildRavenDBContainer(image, env, ports, mounts, ipp)
+	rdbContainer := BuildRavenDBContainer(image, env, ports, mounts, ipp, ravenDBResources(cluster))
 
 	// TODO: might use sidecars later
 	// sideCarContainers := BuildSidecarContainers(cluster.Spec.Sidecars, nil)

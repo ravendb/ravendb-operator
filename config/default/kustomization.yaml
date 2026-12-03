@@ -8,10 +8,14 @@ resources:
 - ../manager
 - ../webhook
 - ../certmanager
+- metrics_service.yaml
 
 patches:
 - path: manager_webhook_patch.yaml
 - path: webhookcainjection_patch.yaml
+- path: manager_metrics_patch.yaml
+  target:
+    kind: Deployment
 
 replacements:
   - source:

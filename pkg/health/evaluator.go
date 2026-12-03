@@ -112,7 +112,7 @@ func (e *evaluator) evalBootstrap(cluster *ravendbv1.RavenDBCluster, res *Resour
 	}
 
 	for i := 0; i < len(res.Jobs); i++ {
-		if res.Jobs[i].Failed > 0 {
+		if res.Jobs[i].GaveUpRetrying {
 			return conditionResult{status: metav1.ConditionFalse, reason: ravendbv1.ReasonBootstrapFailed, message: "bootstrap job failed"}
 		}
 	}

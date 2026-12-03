@@ -63,7 +63,7 @@ func BuildJob(cluster *ravendbv1.RavenDBCluster) (*batchv1.Job, error) {
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: buildPodTemplateObjectMeta(labels),
 				Spec: corev1.PodSpec{
-					RestartPolicy:      corev1.RestartPolicyOnFailure,
+					RestartPolicy:      corev1.RestartPolicyNever,
 					Volumes:            volumes,
 					Containers:         containers,
 					ServiceAccountName: common.RavenDbNodeServiceAccount,
