@@ -6,6 +6,7 @@ metadata:
   name: ravendbclusters.ravendb.ravendb.io
   annotations:
     controller-gen.kubebuilder.io/version: v0.18.0
+    helm.sh/resource-policy: keep
   labels:
     app.kubernetes.io/name: ravendb-operator
     app.kubernetes.io/instance: {{ .Release.Name }}

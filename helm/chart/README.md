@@ -122,7 +122,13 @@ The operator's reconciliation logic is backwards-compatible across minor version
 helm uninstall ravendb-operator -n ravendb-operator-system
 ```
 
-This removes the controller, CRD, RBAC, and webhooks managed by this chart. It does **not** automatically delete the namespace. **Existing `RavenDBCluster` resources and their workload Secrets are not deleted by this action** -- you should uninstall any `ravendb-cluster` releases first.
+This removes the controller, RBAC, and webhooks managed by this chart. It does **not** automatically delete the namespace.
+
+The `RavenDBCluster` CRD carries `helm.sh/resource-policy: keep`, so it survives the uninstall, and so do the `RavenDBCluster` resources, their StatefulSets, and their data. This also covers GitOps tools and platform catalogs that uninstall the release for you (for example, disabling the application in a Flux-based catalog). Deleting the CRD deletes every `RavenDBCluster` in the cluster, so remove it explicitly only once you intend to:
+
+```bash
+kubectl delete crd ravendbclusters.ravendb.ravendb.io
+```
 
 ## Further reading
 
