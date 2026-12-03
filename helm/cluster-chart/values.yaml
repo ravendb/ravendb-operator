@@ -191,3 +191,7 @@ spec:
     #     volumeSource:
     #       configMap:
     #         name: my-configmap
+
+    # Optional: Retain (default) keeps the volumes when the cluster is deleted,
+    # Delete removes them together with the cluster.
+    # deletionPolicy: Retain

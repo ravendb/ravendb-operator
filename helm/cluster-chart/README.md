@@ -133,7 +133,7 @@ For Secret rotation, re-pass the relevant `--set-file secrets.<slot>.file=…` a
 helm uninstall <release-name> -n <release-namespace>
 ```
 
-This removes the `RavenDBCluster` CR, the Secrets the chart created (provisioning mode), and any Traefik `IngressRouteTCP`s rendered by the chart. The operator then deletes the underlying StatefulSets, Services, and Jobs as the CR is finalized. Persistent volumes follow your `PersistentVolumeClaim` reclaim policy (the chart does not force-delete them).
+This removes the `RavenDBCluster` CR, the Secrets the chart created (provisioning mode), and any Traefik `IngressRouteTCP`s rendered by the chart. The operator then deletes the underlying StatefulSets, Services, and Jobs as the CR is finalized. The volumes are kept unless `spec.storage.deletionPolicy` is `Delete`, in which case they are removed together with the cluster.
 
 If you used **BYO mode** (Secrets created with `kubectl`, referenced by name), those Secrets are not owned by the chart and will not be removed -- delete them manually if you no longer need them.
 

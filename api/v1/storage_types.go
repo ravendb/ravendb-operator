@@ -31,7 +31,20 @@ type StorageSpec struct {
 	// +kubebuilder:validation:Optional
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Additional Volumes"
 	AdditionalVolumes *[]AdditionalVolume `json:"additionalVolumes,omitempty"`
+
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:Enum=Retain;Delete
+	// +kubebuilder:default=Retain
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Volume Deletion Policy"
+	DeletionPolicy VolumeDeletionPolicy `json:"deletionPolicy,omitempty"`
 }
+
+type VolumeDeletionPolicy string
+
+const (
+	VolumeDeletionPolicyRetain VolumeDeletionPolicy = "Retain"
+	VolumeDeletionPolicyDelete VolumeDeletionPolicy = "Delete"
+)
 
 type VolumeSpec struct {
 	// +kubebuilder:validation:Required

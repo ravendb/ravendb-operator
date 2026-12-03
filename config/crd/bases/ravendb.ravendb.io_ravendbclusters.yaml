@@ -643,6 +643,12 @@ spec:
                     required:
                     - size
                     type: object
+                  deletionPolicy:
+                    default: Retain
+                    enum:
+                    - Retain
+                    - Delete
+                    type: string
                   logs:
                     properties:
                       audit:

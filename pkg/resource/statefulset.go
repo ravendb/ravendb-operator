@@ -95,11 +95,24 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 					}),
 				},
 			},
-			VolumeClaimTemplates: volumeClaims,
+			VolumeClaimTemplates:                 volumeClaims,
+			PersistentVolumeClaimRetentionPolicy: buildVolumeClaimRetentionPolicy(cluster),
 		},
 	}
 
 	return sts, nil
+}
+
+func buildVolumeClaimRetentionPolicy(cluster *ravendbv1.RavenDBCluster) *appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy {
+	whenDeleted := appsv1.RetainPersistentVolumeClaimRetentionPolicyType
+	if cluster.Spec.StorageSpec.DeletionPolicy == ravendbv1.VolumeDeletionPolicyDelete {
+		whenDeleted = appsv1.DeletePersistentVolumeClaimRetentionPolicyType
+	}
+
+	return &appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
+		WhenDeleted: whenDeleted,
+		WhenScaled:  appsv1.RetainPersistentVolumeClaimRetentionPolicyType,
+	}
 }
 
 

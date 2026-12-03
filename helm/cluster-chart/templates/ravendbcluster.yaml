@@ -76,3 +76,6 @@ spec:
     additionalVolumes:
       {{- toYaml .Values.spec.storage.additionalVolumes | nindent 6 }}
     {{- end }}
+    {{- if .Values.spec.storage.deletionPolicy }}
+    deletionPolicy: {{ .Values.spec.storage.deletionPolicy | quote }}
+    {{- end }}

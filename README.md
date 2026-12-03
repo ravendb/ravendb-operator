@@ -250,6 +250,7 @@ spec:
   - AWS EBS / EBS-CSI
   - Azure Disk / Azure Disk CSI
   - Additional volumes (ConfigMap, Secret, PVC, emptyDir)
+- `spec.storage.deletionPolicy` decides what happens to the volumes when the `RavenDBCluster` is deleted: `Retain` (default) keeps them, so recreating the cluster resumes from the same data, and `Delete` removes them with the cluster.
 
 #### Environment Options
   - Ability to set environment variables on RavenDB pods via `spec.env` (for feature flags and advanced configuration).
