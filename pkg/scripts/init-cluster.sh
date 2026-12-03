@@ -63,7 +63,7 @@ function join_node_to_cluster() {
         "${CURL_CA_ARGS[@]}"
         "${COMMON_CURL_ARGS[@]}"
         -X PUT
-        -G "$LEADER_URL/admin/cluster/node"
+        -G "$CLUSTER_LEADER_URL/admin/cluster/node"
         --data-urlencode "url=$url"
         --data-urlencode "tag=$tag"
     )
@@ -130,6 +130,65 @@ function join_node_to_cluster() {
     done
 }
 
+function topology_of() {
+    local url=$1
+    curl -s -S --fail \
+        --cert "$SERVER_CERT_PEM" \
+        --key "$SERVER_KEY_PEM" \
+        "${CURL_CA_ARGS[@]}" \
+        "${COMMON_CURL_ARGS[@]}" \
+        "$url/cluster/topology" 2>/dev/null || true
+}
+
+function topology_id_of() {
+    topology_of "$1" | jq -r '.Topology.TopologyId // empty' 2>/dev/null || true
+}
+
+function node_is_passive() {
+    [[ "$(topology_of "$1" | jq -r '.CurrentState // empty' 2>/dev/null)" == "Passive" ]]
+}
+
+function current_leader_url() {
+    local leader_url
+    leader_url=$(topology_of "$LEADER_URL" | jq -r '.Topology.AllNodes[.Leader] // empty' 2>/dev/null || true)
+    echo "${leader_url:-$LEADER_URL}"
+}
+
+function node_belongs_to_cluster() {
+    local url=$1
+    local node_topology_id
+    node_topology_id=$(topology_id_of "$url")
+    [[ -n "$node_topology_id" && "$node_topology_id" == "$CLUSTER_TOPOLOGY_ID" ]]
+}
+
+function cluster_lists_tag() {
+    local tag=$1
+    topology_of "$CLUSTER_LEADER_URL" | jq -e --arg tag "$tag" \
+        '[(.Topology.Members // {}), (.Topology.Promotables // {}), (.Topology.Watchers // {})] | map(keys) | add | index($tag) != null' \
+        >/dev/null 2>&1
+}
+
+function remove_stale_node() {
+    local tag=$1
+
+    log "[$tag] is listed in the cluster topology but is not part of the cluster; removing the stale entry..."
+
+    local http_code
+    http_code=$(curl -s -S -o /dev/null -w "%{http_code}" \
+        --cert "$CLIENT_CERT_PEM" \
+        --key "$CLIENT_KEY_PEM" \
+        "${CURL_CA_ARGS[@]}" \
+        "${COMMON_CURL_ARGS[@]}" \
+        -X DELETE \
+        -G "$CLUSTER_LEADER_URL/admin/cluster/node" \
+        --data-urlencode "nodeTag=$tag")
+
+    if [[ ! "$http_code" =~ ^20[0-9]$ ]]; then
+        log "Failed to remove the stale entry of [$tag]. HTTP $http_code"
+        exit 1
+    fi
+}
+
 function bootstrap_leader_with_tag() {
     local first_tag="${TAGS%% *}"
     first_tag=${first_tag^^}
@@ -190,14 +249,33 @@ fi
 convert_pfx_to_pem_and_key "$SERVER_PFX" "$SERVER_CERT_PEM" "$SERVER_KEY_PEM"
 convert_pfx_to_pem_and_key "$CLIENT_PFX" "$CLIENT_CERT_PEM" "$CLIENT_KEY_PEM"
 
-bootstrap_leader_with_tag
+if node_is_passive "$LEADER_URL"; then
+    bootstrap_leader_with_tag
+else
+    log "The first node already belongs to a cluster; skipping the bootstrap."
+fi
 
 register_admin_cert
+
+CLUSTER_LEADER_URL=$(current_leader_url)
+CLUSTER_TOPOLOGY_ID=$(topology_id_of "$CLUSTER_LEADER_URL")
+log "Cluster leader: $CLUSTER_LEADER_URL"
 
 IFS=' ' read -r -a member_urls <<< "$MEMBER_URLS"
 
 for url in "${member_urls[@]}"; do
     tag="$(tag_from_url "$url")"
+    tag=${tag^^}
+
+    if node_belongs_to_cluster "$url"; then
+        log "[$tag] is already a member of this cluster."
+        continue
+    fi
+
+    if cluster_lists_tag "$tag"; then
+        remove_stale_node "$tag"
+    fi
+
     join_node_to_cluster "$tag" "$url" false
     sleep 3
 done

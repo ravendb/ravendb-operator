@@ -228,11 +228,11 @@ spec:
 - Automatically rotated secrets upon server-certificate renewal
 
 #### Cluster Bootstrapper
-- Runs a short-lived Kubernetes `Job` to:
-  - Wait for all RavenDB pods to be running.
-  - Validate HTTPS reachability on all nodes.
-  - Register the ClusterAdmin client certificate on the leader node.
+- Runs a short-lived Kubernetes `Job`, with no internet access required, to:
+  - Wait until every node answers on its public URL.
+  - Register the ClusterAdmin client certificate on the first node through the RavenDB REST API.
   - Form the cluster (leader + members/watchers) based on `spec.nodes`.
+  - Rerun safely over existing data: nodes that already belong to the cluster are skipped, and a node that lost its data is rejoined.
 - Declarative definition of node topology, URLs, and certificate references.
 
 #### External Access Management
