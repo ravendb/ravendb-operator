@@ -259,6 +259,7 @@ spec:
 - The bootstrapper `Job` always declares small requests and a memory limit, so it schedules under quotas as well.
 - RavenDB nodes are spread across hosts and zones as evenly as the scheduler can (soft `topologySpreadConstraints` on `kubernetes.io/hostname` and `topology.kubernetes.io/zone`), so a single worker or zone failure takes down as few nodes as possible.
 - `spec.scheduling` adds `nodeSelector` and `tolerations` (dedicated node pools) and replaces the default spread with your own `topologySpreadConstraints`. A constraint without a `labelSelector` selects the RavenDB pods of the cluster. For example, `whenUnsatisfiable: DoNotSchedule` on `kubernetes.io/hostname` guarantees one node per worker.
+- Every cluster gets a `PodDisruptionBudget` (`ravendb-nodes`) that lets voluntary disruptions, such as node drains during platform upgrades, take down one RavenDB node at a time. Pods that are not ready can always be evicted, so a broken node never blocks a drain.
 - Changes to `spec.resources` reach a cluster that already finished bootstrapping together with the next RavenDB version upgrade, the same way other pod template changes do.
 
 #### Rolling Upgrades

@@ -51,6 +51,7 @@ const (
 	BootstrapperHookVolumeName = "ravendb-bootstrapper-hook"
 	RavenDbNodeServiceAccount  = "ravendb-ops-sa"
 	RavenDbBootstrapperJob     = "ravendb-cluster-init"
+	RavenDbDisruptionBudget    = "ravendb-nodes"
 )
 
 // labels

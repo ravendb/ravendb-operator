@@ -55,6 +55,7 @@ func NewDefaultDirector() Director {
 		perClusterActors: []actor.PerClusterActor{
 			actor.NewRBACActor(),
 			actor.NewIngressActor(resource.NewIngressBuilder()),
+			actor.NewPodDisruptionBudgetActor(resource.NewPodDisruptionBudgetBuilder()),
 			actor.NewBootstrapperActor(resource.NewJobBuilder()),
 			actor.NewHooksActor(),
 		},
