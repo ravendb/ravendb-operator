@@ -20,29 +20,33 @@ function convert_pfx_to_pem_and_key() {
     openssl pkcs12 -legacy -in "$pfx" -nocerts -nodes -out "$key_out" -passin pass:
 }
 
-function install_deps() {
-    mkdir -p "$HOME/bin"
-    curl -sL "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" \
-      -o "$HOME/bin/kubectl"
-    chmod +x "$HOME/bin/kubectl"
-    export PATH="$HOME/bin:$PATH"
-}
-
-
 function register_admin_cert() {
-    log "Registering Admin client certificate..."
-    local pfx_src="$CLIENT_PFX"
-    local first_tag="${TAGS%% *}"
-    local first_pod="ravendb-$(echo "$first_tag" | tr '[:upper:]' '[:lower:]')-0"
-    local ns="${POD_NAMESPACE:?POD_NAMESPACE is required}"
+    log "Registering the admin client certificate on the first node..."
 
-    kubectl -n "$ns" exec -i "$first_pod" -- sh -c 'cat > /tmp/client.pfx && chmod 0644 /tmp/client.pfx' < "$pfx_src"
+    local certificate_der_base64
+    certificate_der_base64=$(openssl x509 -in "$CLIENT_CERT_PEM" -outform DER | base64 -w0)
 
-  log "Registering client cert via rvn on first node..."
-    kubectl -n "$ns" exec -i "$first_pod" -- /usr/lib/ravendb/server/rvn admin-channel \
-    <<< 'trustClientCert client /tmp/client.pfx' >/dev/null 2>&1
+    local certificate_definition
+    certificate_definition=$(jq -n --arg certificate "$certificate_der_base64" \
+        '{Name: "client", Certificate: $certificate, SecurityClearance: "ClusterAdmin", Permissions: {}}')
 
-  log "Client cert registered on the first node."
+    local http_code
+    http_code=$(curl -s -S -o /dev/null -w "%{http_code}" \
+        --cert "$SERVER_CERT_PEM" \
+        --key "$SERVER_KEY_PEM" \
+        "${CURL_CA_ARGS[@]}" \
+        "${COMMON_CURL_ARGS[@]}" \
+        -X PUT \
+        -H "Content-Type: application/json" \
+        -d "$certificate_definition" \
+        "$LEADER_URL/admin/certificates")
+
+    if [[ ! "$http_code" =~ ^20[0-9]$ ]]; then
+        log "Failed to register the admin client certificate. HTTP $http_code"
+        exit 1
+    fi
+
+    log "Admin client certificate registered."
 }
 
 function join_node_to_cluster() {
@@ -134,8 +138,8 @@ function bootstrap_leader_with_tag() {
 
     local http_code
     http_code=$(curl -s -S -o /dev/null -w "%{http_code}" \
-        --cert "$CLIENT_CERT_PEM" \
-        --key "$CLIENT_KEY_PEM" \
+        --cert "$SERVER_CERT_PEM" \
+        --key "$SERVER_KEY_PEM" \
         "${CURL_CA_ARGS[@]}" \
         "${COMMON_CURL_ARGS[@]}" \
         -X POST \
@@ -186,11 +190,9 @@ fi
 convert_pfx_to_pem_and_key "$SERVER_PFX" "$SERVER_CERT_PEM" "$SERVER_KEY_PEM"
 convert_pfx_to_pem_and_key "$CLIENT_PFX" "$CLIENT_CERT_PEM" "$CLIENT_KEY_PEM"
 
-install_deps
+bootstrap_leader_with_tag
 
 register_admin_cert
-
-bootstrap_leader_with_tag
 
 IFS=' ' read -r -a member_urls <<< "$MEMBER_URLS"
 
