@@ -51,6 +51,8 @@ The chart auto-wires `licenseSecretRef`, `clientCertSecretRef`, `clusterCertSecr
 
 ## Installation
 
+The chart is also published as an OCI artifact: replace `ravendb-cluster/ravendb-cluster` below with `oci://ghcr.io/ravendb/charts/ravendb-cluster --version <version>`.
+
 ### Provisioning flow (chart creates Secrets)
 
 ```bash

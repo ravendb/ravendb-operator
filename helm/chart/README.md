@@ -38,6 +38,13 @@ helm install ravendb-operator ravendb-operator/ravendb-operator \
   -n ravendb-operator-system --create-namespace
 ```
 
+Every release is also published as an OCI artifact, which is what GitOps tools such as Flux `OCIRepository` and air-gapped mirrors consume:
+
+```bash
+helm install ravendb-operator oci://ghcr.io/ravendb/charts/ravendb-operator \
+  --version <version> -n ravendb-operator-system --create-namespace
+```
+
 Verify the operator is running:
 
 ```bash
