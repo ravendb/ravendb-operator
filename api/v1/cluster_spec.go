@@ -16,6 +16,10 @@ limitations under the License.
 
 package v1
 
+import (
+	corev1 "k8s.io/api/core/v1"
+)
+
 type RavenDBClusterSpec struct {
 	// +kubebuilder:validation:Required
 	// +kubebuilder:validation:MinLength=1
@@ -76,6 +80,10 @@ type RavenDBClusterSpec struct {
 	// +kubebuilder:validation:Optional
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="CA Certificate Secret"
 	CACertSecretRef *string `json:"caCertSecretRef,omitempty"`
+
+	// +kubebuilder:validation:Optional
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Resources"
+	Resources *corev1.ResourceRequirements `json:"resources,omitempty"`
 
 	// // +kubebuilder:validation:Optional
 	// Sidecars []Sidecar `json:"sidecars,omitempty"`

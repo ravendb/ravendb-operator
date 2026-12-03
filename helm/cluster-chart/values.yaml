@@ -142,6 +142,15 @@ spec:
   #       - tag: a
   #         ip: 10.0.0.1
 
+  # Optional: CPU and memory requests/limits for every RavenDB pod.
+  # Namespaces with a ResourceQuota reject pods that declare none.
+  # resources:
+  #   requests:
+  #     cpu: "1"
+  #     memory: 2Gi
+  #   limits:
+  #     memory: 4Gi
+
   # Required: storage configuration.
   storage:
     data:

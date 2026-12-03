@@ -101,7 +101,7 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 
 
 func buildContainers(image string, env []corev1.EnvVar, ports []corev1.ContainerPort, mounts []corev1.VolumeMount, ipp corev1.PullPolicy, cluster *ravendbv1.RavenDBCluster) []corev1.Container {
-	rdbContainer := BuildRavenDBContainer(image, env, ports, mounts, ipp)
+	rdbContainer := BuildRavenDBContainer(image, env, ports, mounts, ipp, ravenDBResources(cluster))
 
 	// TODO: might use sidecars later
 	// sideCarContainers := BuildSidecarContainers(cluster.Spec.Sidecars, nil)

@@ -47,6 +47,10 @@ spec:
   externalAccessConfiguration:
     {{- toYaml .Values.spec.externalAccessConfiguration | nindent 4 }}
   {{- end }}
+  {{- if .Values.spec.resources }}
+  resources:
+    {{- toYaml .Values.spec.resources | nindent 4 }}
+  {{- end }}
   storage:
     data:
       size: {{ required "spec.storage.data.size is required" .Values.spec.storage.data.size | quote }}

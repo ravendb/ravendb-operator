@@ -254,6 +254,11 @@ spec:
 #### Environment Options
   - Ability to set environment variables on RavenDB pods via `spec.env` (for feature flags and advanced configuration).
 
+#### Resources and Scheduling
+- `spec.resources` sets CPU and memory requests and limits on every RavenDB pod, using the standard Kubernetes `ResourceRequirements` shape. Namespaces with a `ResourceQuota` reject pods without requests, so set them there.
+- The bootstrapper `Job` always declares small requests and a memory limit, so it schedules under quotas as well.
+- Changes to `spec.resources` reach a cluster that already finished bootstrapping together with the next RavenDB version upgrade, the same way other pod template changes do.
+
 #### Rolling Upgrades
 - Orchestrates rolling upgrades of RavenDB nodes.
 - Ensures availability and ordering requirements during updates.

@@ -95,6 +95,12 @@ const (
 	RavenDBGID int64 = 999
 )
 
+const (
+	BootstrapperCPURequest    = "50m"
+	BootstrapperMemoryRequest = "64Mi"
+	BootstrapperMemoryLimit   = "256Mi"
+)
+
 // ingress controller types
 const (
 	IngressControllerTypeNginx   = "nginx"

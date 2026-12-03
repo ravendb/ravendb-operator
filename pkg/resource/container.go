@@ -17,9 +17,11 @@ limitations under the License.
 package resource
 
 import (
+	ravendbv1 "ravendb-operator/api/v1"
 	"ravendb-operator/pkg/common"
 
 	corev1 "k8s.io/api/core/v1"
+	apiresource "k8s.io/apimachinery/pkg/api/resource"
 )
 
 type ContainerBuilder struct{}
@@ -28,7 +30,7 @@ func NewContainerBuilder() *ContainerBuilder {
 	return &ContainerBuilder{}
 }
 
-func BuildRavenDBContainer(image string, env []corev1.EnvVar, ports []corev1.ContainerPort, mounts []corev1.VolumeMount, ipp corev1.PullPolicy) corev1.Container {
+func BuildRavenDBContainer(image string, env []corev1.EnvVar, ports []corev1.ContainerPort, mounts []corev1.VolumeMount, ipp corev1.PullPolicy, resources corev1.ResourceRequirements) corev1.Container {
 	return corev1.Container{
 		Name:            common.App,
 		Image:           image,
@@ -36,7 +38,27 @@ func BuildRavenDBContainer(image string, env []corev1.EnvVar, ports []corev1.Con
 		Ports:           ports,
 		VolumeMounts:    mounts,
 		ImagePullPolicy: ipp,
+		Resources:       resources,
 		SecurityContext: buildContainerSecurityContext(),
+	}
+}
+
+func ravenDBResources(cluster *ravendbv1.RavenDBCluster) corev1.ResourceRequirements {
+	if cluster.Spec.Resources == nil {
+		return corev1.ResourceRequirements{}
+	}
+	return *cluster.Spec.Resources
+}
+
+func bootstrapperResources() corev1.ResourceRequirements {
+	return corev1.ResourceRequirements{
+		Requests: corev1.ResourceList{
+			corev1.ResourceCPU:    apiresource.MustParse(common.BootstrapperCPURequest),
+			corev1.ResourceMemory: apiresource.MustParse(common.BootstrapperMemoryRequest),
+		},
+		Limits: corev1.ResourceList{
+			corev1.ResourceMemory: apiresource.MustParse(common.BootstrapperMemoryLimit),
+		},
 	}
 }
 
@@ -52,6 +74,7 @@ func BuildClusterBootstrapperContainer(image string, vMounts []corev1.VolumeMoun
 		`},
 		VolumeMounts:    vMounts,
 		Env:             env,
+		Resources:       bootstrapperResources(),
 		SecurityContext: buildContainerSecurityContext(),
 	}
 }
