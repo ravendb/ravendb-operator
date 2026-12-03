@@ -32,6 +32,8 @@ spec:
       serviceAccountName: ravendb-operator-sa
       securityContext:
         runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       terminationGracePeriodSeconds: 10
       volumes:
         - name: cert
@@ -67,6 +69,10 @@ spec:
             capabilities:
               drop:
                 - ALL
+          {{- with .Values.controllerManager.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - name: cert
               mountPath: /tmp/k8s-webhook-server/serving-certs

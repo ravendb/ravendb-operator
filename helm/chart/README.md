@@ -56,7 +56,7 @@ The operator chart exposes a small surface focused on the controller deployment 
 | `controllerManager.image.repository` | `ravendb/ravendb-operator` | Controller image. |
 | `controllerManager.image.tag` | `latest` | Controller image tag. Falls back to `appVersion` if empty. |
 | `controllerManager.replicaCount` | `1` | Controller replica count. |
-| `controllerManager.resources` | (unset) | Optional pod resource requests/limits. See `values.yaml` for the shape. |
+| `controllerManager.resources` | requests `10m` CPU / `64Mi`, limits `500m` CPU / `512Mi` | Controller pod resource requests/limits. |
 
 See [`values.yaml`](values.yaml) for inline documentation.
 

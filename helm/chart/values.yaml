@@ -15,12 +15,12 @@ controllerManager:
   # Number of controller replicas.
   replicaCount: 1
 
-  # Optional pod resource requests/limits for the controller.
-  # resources:
-  #   requests:
-  #     cpu: 10m
-  #     memory: 64Mi
-  #   limits:
-  #     cpu: 500m
-  #     memory: 128Mi
+  # Pod resource requests/limits for the controller.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
