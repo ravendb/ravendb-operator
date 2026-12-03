@@ -22,6 +22,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apiresource "k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/apimachinery/pkg/util/intstr"
 )
 
 type ContainerBuilder struct{}
@@ -39,7 +40,23 @@ func BuildRavenDBContainer(image string, env []corev1.EnvVar, ports []corev1.Con
 		VolumeMounts:    mounts,
 		ImagePullPolicy: ipp,
 		Resources:       resources,
+		ReadinessProbe:  ravenDBReadinessProbe(),
 		SecurityContext: buildContainerSecurityContext(),
+	}
+}
+
+func ravenDBReadinessProbe() *corev1.Probe {
+	return &corev1.Probe{
+		ProbeHandler: corev1.ProbeHandler{
+			HTTPGet: &corev1.HTTPGetAction{
+				Path:   common.RavenDBAlivePath,
+				Port:   intstr.FromString(common.HttpsPortName),
+				Scheme: corev1.URISchemeHTTPS,
+			},
+		},
+		PeriodSeconds:    10,
+		TimeoutSeconds:   5,
+		FailureThreshold: 3,
 	}
 }
 

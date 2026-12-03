@@ -96,6 +96,8 @@ const (
 	RavenDBGID int64 = 999
 )
 
+const RavenDBAlivePath = "/setup/alive"
+
 const (
 	BootstrapperCPURequest    = "50m"
 	BootstrapperMemoryRequest = "64Mi"

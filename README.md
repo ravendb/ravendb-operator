@@ -273,6 +273,7 @@ spec:
 - Exposes a single lifecycle field, `.status.phase` (`Deploying`, `Running`, `Error`), plus a short `.status.message` explaining the current state.
 - Maintains detailed `.status.conditions[]` for `Ready`, `Progressing`, `Degraded`, and required health gates such as `CertificatesReady`, `LicensesValid`, `StorageReady`, `NodesHealthy`, `BootstrapCompleted`, and `ExternalAccessReady`.
 - Derives `phase` deterministically from these conditions and **emits Kubernetes Events** on every condition transition, so `kubectl describe ravendbclusters <name>` shows exactly what is blocking readiness and why.
+- RavenDB pods report `Ready` only once the server answers `/setup/alive` over HTTPS, so `NodesHealthy`, the disruption budget, and platform dashboards reflect the server rather than the container. The per-node Services keep routing to pods that are not ready, so traffic between RavenDB nodes never depends on the probe.
 
 #### Development and Testing Support
 - Local deployment via `make deploy` without requiring Helm or OLM.
