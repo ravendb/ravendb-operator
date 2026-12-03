@@ -80,10 +80,13 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: buildPodTemplateObjectMeta(labels),
 				Spec: corev1.PodSpec{
-					Containers:         containers,
-					Volumes:            volumes,
-					Affinity:           affinity,
-					ServiceAccountName: common.RavenDbNodeServiceAccount,
+					Containers:                containers,
+					Volumes:                   volumes,
+					Affinity:                  affinity,
+					NodeSelector:              buildNodeSelector(cluster),
+					Tolerations:               buildTolerations(cluster),
+					TopologySpreadConstraints: buildTopologySpreadConstraints(cluster),
+					ServiceAccountName:        common.RavenDbNodeServiceAccount,
 
 					// Treat port 443 as unprivileged so RavenDB needs no capability.
 					SecurityContext: buildPodSecurityContext(corev1.Sysctl{

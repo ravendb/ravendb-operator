@@ -257,6 +257,8 @@ spec:
 #### Resources and Scheduling
 - `spec.resources` sets CPU and memory requests and limits on every RavenDB pod, using the standard Kubernetes `ResourceRequirements` shape. Namespaces with a `ResourceQuota` reject pods without requests, so set them there.
 - The bootstrapper `Job` always declares small requests and a memory limit, so it schedules under quotas as well.
+- RavenDB nodes are spread across hosts and zones as evenly as the scheduler can (soft `topologySpreadConstraints` on `kubernetes.io/hostname` and `topology.kubernetes.io/zone`), so a single worker or zone failure takes down as few nodes as possible.
+- `spec.scheduling` adds `nodeSelector` and `tolerations` (dedicated node pools) and replaces the default spread with your own `topologySpreadConstraints`. A constraint without a `labelSelector` selects the RavenDB pods of the cluster. For example, `whenUnsatisfiable: DoNotSchedule` on `kubernetes.io/hostname` guarantees one node per worker.
 - Changes to `spec.resources` reach a cluster that already finished bootstrapping together with the next RavenDB version upgrade, the same way other pod template changes do.
 
 #### Rolling Upgrades

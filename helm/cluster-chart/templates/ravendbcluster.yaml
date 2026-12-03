@@ -51,6 +51,10 @@ spec:
   resources:
     {{- toYaml .Values.spec.resources | nindent 4 }}
   {{- end }}
+  {{- if .Values.spec.scheduling }}
+  scheduling:
+    {{- toYaml .Values.spec.scheduling | nindent 4 }}
+  {{- end }}
   storage:
     data:
       size: {{ required "spec.storage.data.size is required" .Values.spec.storage.data.size | quote }}

@@ -85,6 +85,10 @@ type RavenDBClusterSpec struct {
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Resources"
 	Resources *corev1.ResourceRequirements `json:"resources,omitempty"`
 
+	// +kubebuilder:validation:Optional
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Scheduling"
+	Scheduling *SchedulingSpec `json:"scheduling,omitempty"`
+
 	// // +kubebuilder:validation:Optional
 	// Sidecars []Sidecar `json:"sidecars,omitempty"`
 }

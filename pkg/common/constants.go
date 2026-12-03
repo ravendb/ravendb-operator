@@ -82,7 +82,7 @@ const (
 )
 
 // CurrentPodTemplateRevision identifies the generated PodTemplate; missing means legacy.
-const CurrentPodTemplateRevision = "1"
+const CurrentPodTemplateRevision = "2"
 
 // internal ports
 const (

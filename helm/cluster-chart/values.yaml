@@ -151,6 +151,22 @@ spec:
   #   limits:
   #     memory: 4Gi
 
+  # Optional: where RavenDB pods may run. Without topologySpreadConstraints the
+  # operator spreads the nodes across hosts and zones as evenly as it can.
+  # A constraint without a labelSelector selects this cluster's RavenDB pods.
+  # scheduling:
+  #   nodeSelector:
+  #     node-pool: databases
+  #   tolerations:
+  #     - key: dedicated
+  #       operator: Equal
+  #       value: ravendb
+  #       effect: NoSchedule
+  #   topologySpreadConstraints:
+  #     - maxSkew: 1
+  #       topologyKey: kubernetes.io/hostname
+  #       whenUnsatisfiable: DoNotSchedule
+
   # Required: storage configuration.
   storage:
     data:
