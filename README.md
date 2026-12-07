@@ -231,9 +231,9 @@ spec:
 #### Cluster Bootstrapper
 - Runs a short-lived Kubernetes `Job`, with no internet access required, to:
   - Wait until every node answers on its public URL.
-  - Register the ClusterAdmin client certificate on the first node through the RavenDB REST API.
   - Form the cluster (leader + members/watchers) based on `spec.nodes`.
   - Rerun safely over existing data: nodes that already belong to the cluster are skipped, and a node that lost its data is rejoined.
+- Authenticates with the ClusterAdmin client certificate only. RavenDB nodes trust it from their first start through its thumbprint (`Security.WellKnownCertificates.Admin`), so server certificates need no Client Authentication usage. To replace the admin certificate later, register the new one in RavenDB before updating the Secret.
 - Every attempt runs in its own pod, and failed attempts stay in the namespace with their logs (`kubectl logs -l job-name=ravendb-cluster-init`). `BootstrapCompleted` turns `BootstrapFailed` only once the `Job` gives up retrying.
 - Declarative definition of node topology, URLs, and certificate references.
 

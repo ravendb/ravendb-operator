@@ -57,6 +57,10 @@ func BuildSecureLetsEncryptEnvVars(instance *ravendbv1.RavenDBCluster) []corev1.
 	}
 }
 
+func BuildWellKnownAdminEnvVar(adminCertificateThumbprint string) corev1.EnvVar {
+	return corev1.EnvVar{Name: "RAVEN_Security_WellKnownCertificates_Admin", Value: adminCertificateThumbprint}
+}
+
 func BuildAdditionalEnvVars(cluster *ravendbv1.RavenDBCluster) []corev1.EnvVar {
 	var envVars []corev1.EnvVar
 	for k, v := range cluster.Spec.Env {

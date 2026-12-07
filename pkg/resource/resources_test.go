@@ -29,7 +29,7 @@ import (
 func TestRavenDBContainerHasNoResourcesWhenSpecOmitsThem(t *testing.T) {
 	cluster := minimalCluster()
 
-	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0])
+	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0], "")
 
 	require.NoError(t, err)
 	require.Empty(t, sts.Spec.Template.Spec.Containers[0].Resources.Requests)
@@ -49,7 +49,7 @@ func TestRavenDBContainerUsesSpecResources(t *testing.T) {
 	}
 	cluster.Spec.Resources = &declared
 
-	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0])
+	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0], "")
 
 	require.NoError(t, err)
 	require.Equal(t, declared, sts.Spec.Template.Spec.Containers[0].Resources)

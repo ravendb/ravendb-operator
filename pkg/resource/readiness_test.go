@@ -28,7 +28,7 @@ import (
 func TestRavenDBContainerIsReadyOnceTheServerAnswersAlive(t *testing.T) {
 	cluster := minimalCluster()
 
-	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0])
+	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0], "")
 
 	require.NoError(t, err)
 	container := sts.Spec.Template.Spec.Containers[0]

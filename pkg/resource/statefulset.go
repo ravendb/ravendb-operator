@@ -18,6 +18,7 @@ package resource
 
 import (
 	"context"
+	"fmt"
 
 	ravendbv1 "ravendb-operator/api/v1"
 	"ravendb-operator/pkg/common"
@@ -28,19 +29,39 @@ import (
 	client "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-type StatefulSetBuilder struct{}
+type StatefulSetBuilder struct {
+	reader client.Reader
+}
 
-func NewStatefulSetBuilder() PerNodeBuilder {
-	return &StatefulSetBuilder{}
+func NewStatefulSetBuilder(reader client.Reader) PerNodeBuilder {
+	return &StatefulSetBuilder{reader: reader}
 }
 
 
 func (b *StatefulSetBuilder) Build(ctx context.Context, cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode) (client.Object, error) {
-	return BuildStatefulSet(cluster, node)
+	adminCertificateThumbprint, err := b.adminCertificateThumbprint(ctx, cluster)
+	if err != nil {
+		return nil, err
+	}
+	return BuildStatefulSet(cluster, node, adminCertificateThumbprint)
+}
+
+func (b *StatefulSetBuilder) adminCertificateThumbprint(ctx context.Context, cluster *ravendbv1.RavenDBCluster) (string, error) {
+	var secret corev1.Secret
+	key := client.ObjectKey{Namespace: cluster.Namespace, Name: cluster.Spec.ClientCertSecretRef}
+	if err := b.reader.Get(ctx, key, &secret); err != nil {
+		return "", fmt.Errorf("get admin client certificate secret %q: %w", key.Name, err)
+	}
+
+	certificate, err := common.ClientCertificate(secret)
+	if err != nil {
+		return "", err
+	}
+	return common.CertificateThumbprint(certificate), nil
 }
 
 
-func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode) (*appsv1.StatefulSet, error) {
+func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode, adminCertificateThumbprint string) (*appsv1.StatefulSet, error) {
 	stsName := common.NodeResourceName(node.Tag)
 
 	replicas := int32(common.NumOfReplicas)
@@ -53,7 +74,7 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 	volumes := buildVolumes(cluster, node)
 	volumeMounts := buildVolumeMounts(cluster)
 
-	envVars, _ := buildEnvVars(cluster, node)
+	envVars, _ := buildEnvVars(cluster, node, adminCertificateThumbprint)
 
 	ipp := corev1.PullPolicy(cluster.Spec.ImagePullPolicy)
 
@@ -152,7 +173,7 @@ func buildStatefulsetAnnotations() map[string]string {
 }
 
 
-func buildEnvVars(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode) ([]corev1.EnvVar, error) {
+func buildEnvVars(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode, adminCertificateThumbprint string) ([]corev1.EnvVar, error) {
 	env := common.BuildCommonEnvVars(cluster, node)
 
 	switch cluster.Spec.Mode {
@@ -163,6 +184,8 @@ func buildEnvVars(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode)
 	case ravendbv1.ModeNone:
 		env = append(env, common.BuildSecureEnvVars(cluster)...)
 	}
+
+	env = append(env, common.BuildWellKnownAdminEnvVar(adminCertificateThumbprint))
 
 	env = append(env, common.BuildAdditionalEnvVars(cluster)...)
 

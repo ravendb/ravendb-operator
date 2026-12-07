@@ -95,9 +95,6 @@ func buildJobVolumes(cluster *ravendbv1.RavenDBCluster) []corev1.Volume {
 
 	vols = append(vols, buildSecretVolume(common.ClientCertVolumeName, cluster.Spec.ClientCertSecretRef))
 
-	serverCert := getServerCertSecretName(cluster)
-	vols = append(vols, buildSecretVolume(common.CertVolumeName, serverCert))
-
 	if cluster.Spec.CACertSecretRef != nil {
 		vols = append(vols, buildSecretVolume(common.CACertVolumeName, *cluster.Spec.CACertSecretRef))
 	}
@@ -121,10 +118,6 @@ func buildJobVolumeMounts(cluster *ravendbv1.RavenDBCluster) []corev1.VolumeMoun
 	cvm := buildVolumeMount(common.ClientCertVolumeName, common.ClientCertMountPath)
 	cvm.ReadOnly = true
 	vMounts = append(vMounts, cvm)
-
-	svm := buildVolumeMount(common.CertVolumeName, common.CertMountPath)
-	svm.ReadOnly = true
-	vMounts = append(vMounts, svm)
 
 	if cluster.Spec.CACertSecretRef != nil {
 		cavm := buildVolumeMount(common.CACertVolumeName, common.CACertMountPath)
@@ -193,19 +186,4 @@ func containsTag(tagsList *[]string, tag string) bool {
 		}
 	}
 	return false
-}
-
-func getServerCertSecretName(cluster *ravendbv1.RavenDBCluster) string {
-
-	switch cluster.Spec.Mode {
-	case ravendbv1.ModeLetsEncrypt:
-		return *cluster.Spec.Nodes[0].CertSecretRef
-
-	case ravendbv1.ModeNone:
-		if cluster.Spec.ClusterCertSecretRef != nil {
-			return *cluster.Spec.ClusterCertSecretRef
-		}
-	}
-
-	return ""
 }

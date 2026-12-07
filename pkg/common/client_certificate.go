@@ -18,9 +18,12 @@ package common
 
 import (
 	"crypto"
+	"crypto/sha1"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"fmt"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	pkcs12 "software.sslmate.com/src/go-pkcs12"
@@ -55,6 +58,11 @@ func ClientCertificate(secret corev1.Secret) (tls.Certificate, error) {
 		}
 	}
 	return tls.Certificate{Certificate: chain, PrivateKey: privateKey, Leaf: leaf}, nil
+}
+
+func CertificateThumbprint(certificate tls.Certificate) string {
+	digest := sha1.Sum(certificate.Certificate[0])
+	return strings.ToUpper(hex.EncodeToString(digest[:]))
 }
 
 func certificateOfKey(privateKey any, certificates []*x509.Certificate) (*x509.Certificate, error) {

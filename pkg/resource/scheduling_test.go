@@ -30,7 +30,7 @@ import (
 
 func podSpecOf(t *testing.T, cluster *ravendbv1.RavenDBCluster) corev1.PodSpec {
 	t.Helper()
-	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0])
+	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0], "")
 	require.NoError(t, err)
 	return sts.Spec.Template.Spec
 }
@@ -40,7 +40,7 @@ func requireSelectsOnlyRavenDBNodePods(t *testing.T, cluster *ravendbv1.RavenDBC
 	parsed, err := metav1.LabelSelectorAsSelector(selector)
 	require.NoError(t, err)
 
-	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0])
+	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0], "")
 	require.NoError(t, err)
 	job, err := BuildJob(cluster)
 	require.NoError(t, err)

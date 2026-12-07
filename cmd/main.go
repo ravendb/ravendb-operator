@@ -148,7 +148,7 @@ func main() {
 	if err = (&controller.RavenDBClusterReconciler{
 		Client:   mgr.GetClient(),
 		Scheme:   mgr.GetScheme(),
-		Director: director.NewDefaultDirector(),
+		Director: director.NewDefaultDirector(mgr.GetAPIReader()),
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "RavenDBCluster")
 		os.Exit(1)

@@ -20,35 +20,6 @@ function convert_pfx_to_pem_and_key() {
     openssl pkcs12 -legacy -in "$pfx" -nocerts -nodes -out "$key_out" -passin pass:
 }
 
-function register_admin_cert() {
-    log "Registering the admin client certificate on the first node..."
-
-    local certificate_der_base64
-    certificate_der_base64=$(openssl x509 -in "$CLIENT_CERT_PEM" -outform DER | base64 -w0)
-
-    local certificate_definition
-    certificate_definition=$(jq -n --arg certificate "$certificate_der_base64" \
-        '{Name: "client", Certificate: $certificate, SecurityClearance: "ClusterAdmin", Permissions: {}}')
-
-    local http_code
-    http_code=$(curl -s -S -o /dev/null -w "%{http_code}" \
-        --cert "$SERVER_CERT_PEM" \
-        --key "$SERVER_KEY_PEM" \
-        "${CURL_CA_ARGS[@]}" \
-        "${COMMON_CURL_ARGS[@]}" \
-        -X PUT \
-        -H "Content-Type: application/json" \
-        -d "$certificate_definition" \
-        "$LEADER_URL/admin/certificates")
-
-    if [[ ! "$http_code" =~ ^20[0-9]$ ]]; then
-        log "Failed to register the admin client certificate. HTTP $http_code"
-        exit 1
-    fi
-
-    log "Admin client certificate registered."
-}
-
 function join_node_to_cluster() {
     local tag=$1
     local url=$2
@@ -133,8 +104,8 @@ function join_node_to_cluster() {
 function topology_of() {
     local url=$1
     curl -s -S --fail \
-        --cert "$SERVER_CERT_PEM" \
-        --key "$SERVER_KEY_PEM" \
+        --cert "$CLIENT_CERT_PEM" \
+        --key "$CLIENT_KEY_PEM" \
         "${CURL_CA_ARGS[@]}" \
         "${COMMON_CURL_ARGS[@]}" \
         "$url/cluster/topology" 2>/dev/null || true
@@ -197,8 +168,8 @@ function bootstrap_leader_with_tag() {
 
     local http_code
     http_code=$(curl -s -S -o /dev/null -w "%{http_code}" \
-        --cert "$SERVER_CERT_PEM" \
-        --key "$SERVER_KEY_PEM" \
+        --cert "$CLIENT_CERT_PEM" \
+        --key "$CLIENT_KEY_PEM" \
         "${CURL_CA_ARGS[@]}" \
         "${COMMON_CURL_ARGS[@]}" \
         -X POST \
@@ -233,11 +204,8 @@ function tag_from_url() {
 
 log "=== Starting Cluster Initialization ==="
 
-SERVER_PFX="/ravendb/certs/server.pfx"
 CLIENT_PFX="/ravendb/client-certs/client.pfx"
 CA_CERT_PATH="/ravendb/ca-cert/ca.crt"
-SERVER_CERT_PEM="/tmp/server.pem"
-SERVER_KEY_PEM="/tmp/server.key"
 CLIENT_CERT_PEM="/tmp/client.pem"
 CLIENT_KEY_PEM="/tmp/client.key"
 
@@ -246,7 +214,6 @@ if [[ -f "$CA_CERT_PATH" ]]; then
     CURL_CA_ARGS=( --cacert "$CA_CERT_PATH" )
 fi
 
-convert_pfx_to_pem_and_key "$SERVER_PFX" "$SERVER_CERT_PEM" "$SERVER_KEY_PEM"
 convert_pfx_to_pem_and_key "$CLIENT_PFX" "$CLIENT_CERT_PEM" "$CLIENT_KEY_PEM"
 
 if node_is_passive "$LEADER_URL"; then
@@ -254,8 +221,6 @@ if node_is_passive "$LEADER_URL"; then
 else
     log "The first node already belongs to a cluster; skipping the bootstrap."
 fi
-
-register_admin_cert
 
 CLUSTER_LEADER_URL=$(current_leader_url)
 CLUSTER_TOPOLOGY_ID=$(topology_id_of "$CLUSTER_LEADER_URL")

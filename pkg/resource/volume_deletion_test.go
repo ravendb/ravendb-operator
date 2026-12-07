@@ -29,7 +29,7 @@ func retentionPolicyFor(t *testing.T, policy ravendbv1.VolumeDeletionPolicy) *ap
 	t.Helper()
 	cluster := minimalCluster()
 	cluster.Spec.StorageSpec.DeletionPolicy = policy
-	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0])
+	sts, err := BuildStatefulSet(cluster, cluster.Spec.Nodes[0], "")
 	require.NoError(t, err)
 	require.NotNil(t, sts.Spec.PersistentVolumeClaimRetentionPolicy)
 	return sts.Spec.PersistentVolumeClaimRetentionPolicy

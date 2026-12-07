@@ -20,6 +20,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"math/big"
@@ -81,6 +82,12 @@ func TestClientCertificateRejectsAPFXWithoutTheCertificateOfItsKey(t *testing.T)
 	_, err = ClientCertificate(secretWithPFX(pfx))
 
 	require.ErrorContains(t, err, "no certificate matches the private key")
+}
+
+func TestCertificateThumbprintIsTheUppercaseSHA1OfTheLeaf(t *testing.T) {
+	certificate := tls.Certificate{Certificate: [][]byte{[]byte("abc"), []byte("issuer")}}
+
+	require.Equal(t, "A9993E364706816ABA3E25717850C26C9CD0D89D", CertificateThumbprint(certificate))
 }
 
 func secretWithPFX(pfx []byte) corev1.Secret {
