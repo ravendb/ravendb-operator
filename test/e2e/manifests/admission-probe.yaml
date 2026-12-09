@@ -1,0 +1,26 @@
+# Never created: the suite applies it with a server-side dry run to see whether the admission webhooks answer.
+apiVersion: ravendb.ravendb.io/v1
+kind: RavenDBCluster
+metadata:
+  name: admission-probe
+  namespace: default
+spec:
+  nodes:
+    - tag: a
+      publicServerUrl: https://a.domainselfsigned.development.run:443
+      publicServerUrlTcp: tcp://a-tcp.domainselfsigned.development.run:443
+  image: ravendb/ravendb:7.1.3-ubuntu.22.04-x64
+  imagePullPolicy: IfNotPresent
+  mode: None
+  clusterCertSecretRef: ravendb-cert
+  licenseSecretRef: ravendb-license
+  domain: domainselfsigned.development.run
+  clientCertSecretRef: ravendb-client-cert
+  caCertSecretRef: ravendb-ca-cert
+  externalAccessConfiguration:
+    type: ingress-controller
+    ingressControllerContext:
+      ingressClassName: nginx
+  storage:
+    data:
+      size: 10Gi

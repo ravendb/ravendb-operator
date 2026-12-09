@@ -32,6 +32,24 @@ func ApplyManifest(path string) env.Func {
 	}
 }
 
+// ApplyManifestWhenAdmitted applies a manifest guarded by an admission webhook that may not be serving yet.
+func ApplyManifestWhenAdmitted(path string, timeout time.Duration) env.Func {
+	return func(ctx context.Context, _ *envconf.Config) (context.Context, error) {
+		return ctx, applyManifestWhenAdmitted(ctx, path, timeout)
+	}
+}
+
+func applyManifestWhenAdmitted(ctx context.Context, path string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	for {
+		_, err := RunKubectl(ctx, "apply", "-f", PathFromRoot(path))
+		if err == nil || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(2 * time.Second)
+	}
+}
+
 func ApplyManifestWithContext(t THelper, path string) {
 	t.Helper()
 	ctx := context.Background()
@@ -87,6 +105,27 @@ func WaitForCRDEstablished(crd string, timeout time.Duration) env.Func {
 func WaitForDeployment(name, ns string, timeout time.Duration) env.Func {
 	return func(ctx context.Context, _ *envconf.Config) (context.Context, error) {
 		return RunKubectl(ctx, "-n", ns, "rollout", "status", "deploy/"+name, "--timeout="+timeout.String())
+	}
+}
+
+// WaitForAdmissionWebhook returns once the API server has reached the operator's admission webhooks several times in
+// a row. A finished rollout does not mean the webhook Service already routes to the new pod.
+func WaitForAdmissionWebhook(probeManifest string, timeout time.Duration) env.Func {
+	const wantedAnswers = 5
+	return func(ctx context.Context, _ *envconf.Config) (context.Context, error) {
+		deadline := time.Now().Add(timeout)
+		for answers := 0; answers < wantedAnswers; time.Sleep(500 * time.Millisecond) {
+			out, err := RunKubectlCapture(ctx, "apply", "--dry-run=server", "-f", PathFromRoot(probeManifest))
+			if err == nil || strings.Contains(out, "denied the request") {
+				answers++
+				continue
+			}
+			answers = 0
+			if time.Now().After(deadline) {
+				return ctx, fmt.Errorf("admission webhook did not answer within %s: %s", timeout, out)
+			}
+		}
+		return ctx, nil
 	}
 }
 
@@ -186,7 +225,9 @@ func EnableMetalLB(t THelper, controllerNS, metalLBNS string, timeout time.Durat
 	if _, err := RunKubectl(ctx, "-n", metalLBNS, "rollout", "status", "deploy/controller", "--timeout="+timeout.String()); err != nil {
 		t.Fatalf("wait metallb controller: %v", err)
 	}
-	ApplyManifestWithContext(t, metallbConfigFilePath)
+	if err := applyManifestWhenAdmitted(ctx, metallbConfigFilePath, timeout); err != nil {
+		t.Fatalf("apply metallb config: %v", err)
+	}
 
 	time.Sleep(2 * time.Second)
 }

@@ -40,6 +40,7 @@ var (
 	nginxIngressFilePath  = "test/e2e/manifests/nginx-ingress-ravendb.yaml"
 	crdBasePath           = "config/crd/bases"
 	crdDefaultPath        = "config/default"
+	admissionProbePath    = "test/e2e/manifests/admission-probe.yaml"
 	dockerfileName        = "Dockerfile"
 )
 
@@ -77,7 +78,7 @@ func TestMain(m *testing.M) {
 		testutil.ApplyManifest(metallbFilePath),
 		testutil.WaitForDeployment(controllerNS, metalLBNS, timeout),
 
-		testutil.ApplyManifest(metallbConfigFilePath),
+		testutil.ApplyManifestWhenAdmitted(metallbConfigFilePath, timeout),
 	}
 
 	if ingressController == "traefik" {
@@ -120,6 +121,7 @@ func TestMain(m *testing.M) {
 		testutil.PatchImagePullPolicyIfNotPresent(operatorNS, ctlMgrName),
 		testutil.DumpDeploymentImage(operatorNS, ctlMgrName),
 		testutil.WaitForDeployment(ctlMgrName, operatorNS, timeout),
+		testutil.WaitForAdmissionWebhook(admissionProbePath, timeout),
 	)
 
 	testenv.Setup(setup...)
