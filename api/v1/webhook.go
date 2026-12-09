@@ -18,15 +18,12 @@ package v1
 
 import (
 	"context"
-	"fmt"
 
 	"ravendb-operator/pkg/webhook"
 	"ravendb-operator/pkg/webhook/validator"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	sigswebhook "sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
 
@@ -40,39 +37,43 @@ func (r *RavenDBCluster) SetupWebhookWithManager(mgr ctrl.Manager) error {
 	validator.Register(validator.NewStorageValidator(mgr.GetClient()))
 	validator.Register(validator.NewSingleClusterPerNamespaceValidator(mgr.GetClient()))
 
-	return ctrl.NewWebhookManagedBy(mgr).For(r).Complete()
+	return ctrl.NewWebhookManagedBy(mgr, r).
+		WithValidator(clusterValidator{}).
+		WithDefaulter(clusterDefaulter{}).
+		Complete()
 }
 
 // +kubebuilder:webhook:path=/validate-ravendb-ravendb-io-v1-ravendbcluster,mutating=false,failurePolicy=fail,sideEffects=None,groups=ravendb.ravendb.io,resources=ravendbclusters,verbs=create;update,versions=v1,name=vravendbcluster.kb.io,admissionReviewVersions=v1
 
-var _ sigswebhook.Validator = &RavenDBCluster{}
+type clusterValidator struct{}
 
-func (r *RavenDBCluster) ValidateCreate() (admission.Warnings, error) {
-	ravendbclusterlog.Info("validate create", "name", r.Name)
-	return nil, webhook.ValidateCreate(context.TODO(), r)
+var _ admission.Validator[*RavenDBCluster] = clusterValidator{}
+
+func (clusterValidator) ValidateCreate(ctx context.Context, cluster *RavenDBCluster) (admission.Warnings, error) {
+	ravendbclusterlog.Info("validate create", "name", cluster.Name)
+	return nil, webhook.ValidateCreate(ctx, cluster)
 }
 
-func (r *RavenDBCluster) ValidateUpdate(old runtime.Object) (admission.Warnings, error) {
-	oldCluster, ok := old.(*RavenDBCluster)
-	if !ok {
-		return nil, fmt.Errorf("expected *RavenDBCluster but got %T", old)
-	}
-	ravendbclusterlog.Info("validate update", "name", r.Name)
-	return nil, webhook.ValidateUpdate(context.TODO(), oldCluster, r)
+func (clusterValidator) ValidateUpdate(ctx context.Context, oldCluster, newCluster *RavenDBCluster) (admission.Warnings, error) {
+	ravendbclusterlog.Info("validate update", "name", newCluster.Name)
+	return nil, webhook.ValidateUpdate(ctx, oldCluster, newCluster)
 }
 
-func (r *RavenDBCluster) ValidateDelete() (admission.Warnings, error) {
-	ravendbclusterlog.Info("validate delete", "name", r.Name)
+func (clusterValidator) ValidateDelete(_ context.Context, cluster *RavenDBCluster) (admission.Warnings, error) {
+	ravendbclusterlog.Info("validate delete", "name", cluster.Name)
 	return nil, nil
 }
 
 // +kubebuilder:webhook:path=/mutate-ravendb-ravendb-io-v1-ravendbcluster,mutating=true,failurePolicy=fail,sideEffects=None,groups=ravendb.ravendb.io,resources=ravendbclusters,verbs=create;update,versions=v1,name=mravendbcluster.kb.io,admissionReviewVersions=v1
 
-var _ sigswebhook.Defaulter = &RavenDBCluster{}
+type clusterDefaulter struct{}
 
-func (r *RavenDBCluster) Default() {
-	ravendbclusterlog.Info("mutate default", "name", r.Name)
-	if err := webhook.Default(r); err != nil {
+var _ admission.Defaulter[*RavenDBCluster] = clusterDefaulter{}
+
+func (clusterDefaulter) Default(_ context.Context, cluster *RavenDBCluster) error {
+	ravendbclusterlog.Info("mutate default", "name", cluster.Name)
+	if err := webhook.Default(cluster); err != nil {
 		ravendbclusterlog.Error(err, "mutation failed")
 	}
+	return nil
 }
