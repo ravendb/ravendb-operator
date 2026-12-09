@@ -107,13 +107,13 @@ metadata:
           }
         }
       ]
-    containerImage: docker.io/ravendb/ravendb-operator:2.1.1
+    containerImage: docker.io/ravendb/ravendb-operator:2.2.0
     capabilities: Basic Install
     categories: Database
-    createdAt: "2026-11-25T10:54:06Z"
-    operators.operatorframework.io/builder: operator-sdk-v1.38.0
+    createdAt: "2026-12-09T03:58:53Z"
+    operators.operatorframework.io/builder: operator-sdk-v1.42.3
     operators.operatorframework.io/project_layout: go.kubebuilder.io/v4
-  name: ravendb-operator.v2.1.1
+  name: ravendb-operator.v2.2.0
   namespace: placeholder
 spec:
   apiservicedefinitions: {}
@@ -187,6 +187,16 @@ spec:
         path: nodes[].publicServerUrlTcp
       - displayName: Node Tag
         path: nodes[].tag
+      - displayName: Resources
+        path: resources
+      - displayName: Scheduling
+        path: scheduling
+      - displayName: Node Selector
+        path: scheduling.nodeSelector
+      - displayName: Tolerations
+        path: scheduling.tolerations
+      - displayName: Topology Spread Constraints
+        path: scheduling.topologySpreadConstraints
       - displayName: Storage
         path: storage
       - displayName: Additional Volumes
@@ -203,6 +213,8 @@ spec:
         path: storage.data.storageClassName
       - displayName: VolumeAttributesClass
         path: storage.data.volumeAttributesClassName
+      - displayName: Volume Deletion Policy
+        path: storage.deletionPolicy
       - displayName: Access Modes
         path: storage.logs.audit.accessModes
       - displayName: Logs Path
@@ -353,6 +365,18 @@ spec:
           - update
           - watch
         - apiGroups:
+          - policy
+          resources:
+          - poddisruptionbudgets
+          verbs:
+          - create
+          - delete
+          - get
+          - list
+          - patch
+          - update
+          - watch
+        - apiGroups:
           - ravendb.ravendb.io
           resources:
           - ravendbclusters
@@ -393,12 +417,6 @@ spec:
         - apiGroups:
           - ""
           resources:
-          - pods/exec
-          verbs:
-          - create
-        - apiGroups:
-          - ""
-          resources:
           - serviceaccounts
           verbs:
           - get
@@ -421,6 +439,18 @@ spec:
           - update
           - patch
           - delete
+        - apiGroups:
+          - authentication.k8s.io
+          resources:
+          - tokenreviews
+          verbs:
+          - create
+        - apiGroups:
+          - authorization.k8s.io
+          resources:
+          - subjectaccessreviews
+          verbs:
+          - create
         serviceAccountName: ravendb-operator-ravendb-operator-sa
       deployments:
       - label:
@@ -442,11 +472,12 @@ spec:
             spec:
               containers:
               - args:
+                - --metrics-bind-address=:8443
                 - --leader-elect
                 - --health-probe-bind-address=:8081
                 command:
                 - /manager
-                image: docker.io/ravendb/ravendb-operator:2.1.1
+                image: docker.io/ravendb/ravendb-operator:2.2.0
                 livenessProbe:
                   httpGet:
                     path: /healthz
@@ -467,7 +498,7 @@ spec:
                 resources:
                   limits:
                     cpu: 500m
-                    memory: 128Mi
+                    memory: 512Mi
                   requests:
                     cpu: 10m
                     memory: 64Mi
@@ -482,6 +513,8 @@ spec:
                   readOnly: true
               securityContext:
                 runAsNonRoot: true
+                seccompProfile:
+                  type: RuntimeDefault
               serviceAccountName: ravendb-operator-ravendb-operator-sa
               terminationGracePeriodSeconds: 10
               volumes:
@@ -552,7 +585,7 @@ spec:
   minKubeVersion: 1.27.0
   provider:
     name: ravendb-operator
-  version: 2.1.1
+  version: 2.2.0
   webhookdefinitions:
   - admissionReviewVersions:
     - v1

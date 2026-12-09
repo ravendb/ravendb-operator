@@ -79,6 +79,16 @@ spec:
         path: nodes[0].publicServerUrlTcp
       - displayName: Node Tag
         path: nodes[0].tag
+      - displayName: Resources
+        path: resources
+      - displayName: Scheduling
+        path: scheduling
+      - displayName: Node Selector
+        path: scheduling.nodeSelector
+      - displayName: Tolerations
+        path: scheduling.tolerations
+      - displayName: Topology Spread Constraints
+        path: scheduling.topologySpreadConstraints
       - displayName: Storage
         path: storage
       - displayName: Additional Volumes
@@ -95,6 +105,8 @@ spec:
         path: storage.data.storageClassName
       - displayName: VolumeAttributesClass
         path: storage.data.volumeAttributesClassName
+      - displayName: Volume Deletion Policy
+        path: storage.deletionPolicy
       - displayName: Access Modes
         path: storage.logs.audit.accessModes
       - displayName: Logs Path
