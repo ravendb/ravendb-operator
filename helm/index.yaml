@@ -17,7 +17,47 @@ entries:
       artifacthub.io/recommendations: |
         - url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-operator
     apiVersion: v2
-    created: "2026-11-25T10:54:06.652110446Z"
+    created: "2026-12-09T03:58:54.271966135Z"
+    description: Deploys a RavenDB cluster (RavenDBCluster CR + license/cert Secrets)
+      managed by the RavenDB Kubernetes Operator. Workload-side companion to the ravendb-operator
+      chart.
+    digest: 95ed6768f6282548e70582bf30f7bbdd5c58fc9d4ee56b274cc1227136b04c79
+    home: https://ravendb.net
+    icon: https://s3.us-west-2.amazonaws.com/static.ravendb.net/ravendb-mp-black.png
+    keywords:
+    - ravendb
+    - database
+    - nosql
+    - document-database
+    - kubernetes
+    kubeVersion: '>=1.23.0-0'
+    maintainers:
+    - name: ravendb
+      url: https://ravendb.net
+    name: ravendb-cluster
+    sources:
+    - https://github.com/ravendb/ravendb-operator
+    type: application
+    urls:
+    - https://ravendb.github.io/ravendb-operator/helm/ravendb-cluster-1.2.0.tgz
+    version: 1.2.0
+  - annotations:
+      artifacthub.io/category: database
+      artifacthub.io/changes: |
+        - kind: added
+          description: "Initial release: deploys a RavenDBCluster CR plus license/per-node-cert/client-cert Secrets (provisioning or BYO). Renders Traefik IngressRouteTCPs when external access is configured for Traefik."
+      artifacthub.io/links: |
+        - name: Documentation
+          url: https://ravendb.net/docs
+        - name: Source
+          url: https://github.com/ravendb/ravendb-operator
+        - name: RavenDB Operator chart
+          url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-operator
+      artifacthub.io/prerelease: "false"
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-operator
+    apiVersion: v2
+    created: "2026-12-09T03:58:54.271600303Z"
     description: Deploys a RavenDB cluster (RavenDBCluster CR + license/cert Secrets)
       managed by the RavenDB Kubernetes Operator. Workload-side companion to the ravendb-operator
       chart.
@@ -57,7 +97,7 @@ entries:
       artifacthub.io/recommendations: |
         - url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-operator
     apiVersion: v2
-    created: "2026-11-25T10:54:06.651720941Z"
+    created: "2026-12-09T03:58:54.271203844Z"
     description: Deploys a RavenDB cluster (RavenDBCluster CR + license/cert Secrets)
       managed by the RavenDB Kubernetes Operator. Workload-side companion to the ravendb-operator
       chart.
@@ -97,6 +137,59 @@ entries:
           description: Declarative spec for a multi-node RavenDB cluster (topology, TLS mode, external access, storage, env). The operator reconciles all underlying Kubernetes objects -- StatefulSets, Services, Ingresses, Jobs, PVCs -- from a single RavenDBCluster resource.
       artifacthub.io/images: |
         - name: ravendb-operator
+          image: ravendb/ravendb-operator:2.2.0
+      artifacthub.io/links: |
+        - name: Documentation
+          url: https://ravendb.net/docs
+        - name: Source
+          url: https://github.com/ravendb/ravendb-operator
+        - name: RavenDB Cluster chart
+          url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-cluster
+      artifacthub.io/operator: "true"
+      artifacthub.io/operatorCapabilities: Seamless Upgrades
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-cluster
+    apiVersion: v2
+    appVersion: 2.2.0
+    created: "2026-12-09T03:58:54.274145727Z"
+    description: RavenDB Kubernetes Operator -- controller, CRDs, RBAC, and webhooks
+      for managing RavenDBCluster resources.
+    digest: b8f114d8d7adb73b79e0f70287fbb67642099eef83675a45285e8fdf1d7fdc8f
+    home: https://ravendb.net
+    icon: https://raw.githubusercontent.com/ravendb/ravendb-operator/refs/heads/main/assets/logo.png
+    keywords:
+    - ravendb
+    - database
+    - nosql
+    - document-database
+    - operator
+    - kubernetes
+    kubeVersion: '>=1.23.0-0'
+    maintainers:
+    - name: ravendb
+      url: https://ravendb.net
+    name: ravendb-operator
+    sources:
+    - https://github.com/ravendb/ravendb-operator
+    type: application
+    urls:
+    - https://ravendb.github.io/ravendb-operator/helm/ravendb-operator-2.2.0.tgz
+    version: 2.2.0
+  - annotations:
+      artifacthub.io/category: database
+      artifacthub.io/changes: |
+        - kind: removed
+          description: "BREAKING: provisioning flow (`--set-file provisioning.*`) -- license/cert/per-node Secrets are now owned by the ravendb-cluster chart. See the chart README migration guide before upgrading from 1.x."
+        - kind: changed
+          description: "Chart scope tightened to operator infrastructure only (controller, CRDs, RBAC, webhooks). Workload resources moved to the ravendb-cluster chart."
+      artifacthub.io/crds: |
+        - kind: RavenDBCluster
+          version: v1
+          name: ravendbclusters.ravendb.ravendb.io
+          displayName: RavenDB Cluster
+          description: Declarative spec for a multi-node RavenDB cluster (topology, TLS mode, external access, storage, env). The operator reconciles all underlying Kubernetes objects -- StatefulSets, Services, Ingresses, Jobs, PVCs -- from a single RavenDBCluster resource.
+      artifacthub.io/images: |
+        - name: ravendb-operator
           image: ravendb/ravendb-operator:2.1.1
       artifacthub.io/links: |
         - name: Documentation
@@ -111,7 +204,7 @@ entries:
         - url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-cluster
     apiVersion: v2
     appVersion: 2.1.1
-    created: "2026-11-25T10:54:06.653953368Z"
+    created: "2026-12-09T03:58:54.273696328Z"
     description: RavenDB Kubernetes Operator -- controller, CRDs, RBAC, and webhooks
       for managing RavenDBCluster resources.
     digest: f0fb7b3203796f2d314f1ed5efa90958b3b580abd5d9d7226ed1f9f66924fc74
@@ -164,7 +257,7 @@ entries:
         - url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-cluster
     apiVersion: v2
     appVersion: 2.1.0
-    created: "2026-11-25T10:54:06.653595966Z"
+    created: "2026-12-09T03:58:54.273359089Z"
     description: RavenDB Kubernetes Operator -- controller, CRDs, RBAC, and webhooks
       for managing RavenDBCluster resources.
     digest: ab9414ce105d242a4f39a963078d2663e58bbce7cf8b7427e055c86096d755b2
@@ -217,7 +310,7 @@ entries:
         - url: https://artifacthub.io/packages/helm/ravendb-operator/ravendb-cluster
     apiVersion: v2
     appVersion: 2.0.0
-    created: "2026-11-25T10:54:06.653238748Z"
+    created: "2026-12-09T03:58:54.273033677Z"
     description: RavenDB Kubernetes Operator -- controller, CRDs, RBAC, and webhooks
       for managing RavenDBCluster resources.
     digest: af10f3378533539f5f1a3a4275e3743a0f215ed7beed9a06c2dbcc0f7892bebe
@@ -243,7 +336,7 @@ entries:
     version: 2.0.0
   - apiVersion: v2
     appVersion: 1.1.0
-    created: "2026-11-25T10:54:06.652862575Z"
+    created: "2026-12-09T03:58:54.272682407Z"
     description: RavenDB Kubernetes Operator
     digest: 9ea6f82a5235d758947321d90725ce43a187910146eee5c99391ed8c46532aeb
     icon: https://raw.githubusercontent.com/ravendb/ravendb-operator/refs/heads/main/assets/logo.png
@@ -257,7 +350,7 @@ entries:
     version: 1.1.0
   - apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-11-25T10:54:06.65248821Z"
+    created: "2026-12-09T03:58:54.272331257Z"
     description: RavenDB Kubernetes Operator
     digest: 3a12259c659bc5db7514fcfea7abb821a6a8faf9747c73ca4be7d04732fce58d
     icon: https://s3.us-west-2.amazonaws.com/static.ravendb.net/ravendb-mp-black.png
@@ -269,4 +362,4 @@ entries:
     urls:
     - https://ravendb.github.io/ravendb-operator/helm/ravendb-operator-1.0.0.tgz
     version: 1.0.0
-generated: "2026-11-25T10:54:06.651136153Z"
+generated: "2026-12-09T03:58:54.270575765Z"
