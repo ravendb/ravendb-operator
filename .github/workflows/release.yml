@@ -36,7 +36,7 @@ jobs:
           && contains(github.event.pull_request.labels.*.name, 'release:auto'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # github.sha resolves correctly for both triggers:
           #   - pull_request close+merged: the merge commit on main.
@@ -99,14 +99,14 @@ jobs:
           echo "img=ravendb/ravendb-operator:${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Releasing v${VERSION}"
 
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
 
       # Build single-arch image into the runner's local Docker daemon for the
       # smoke test below. Multi-arch push happens AFTER smoke passes — a smoke
       # failure leaves nothing on DockerHub.
       - name: Build manager image (single-arch, local load)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
@@ -130,7 +130,7 @@ jobs:
 
       - name: Smoke — install cert-manager
         run: |
-          kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.16.0/cert-manager.yaml
+          kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
           kubectl -n cert-manager rollout status deploy/cert-manager           --timeout=2m
           kubectl -n cert-manager rollout status deploy/cert-manager-webhook   --timeout=2m
           kubectl -n cert-manager rollout status deploy/cert-manager-cainjector --timeout=2m
@@ -174,7 +174,7 @@ jobs:
 
       # arm64 cross-build sanity: build + run under QEMU; SIGILL = wrong-arch binary.
       - name: Build manager image (arm64, local load)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/arm64
@@ -199,13 +199,13 @@ jobs:
       # ─── Publishing — runs only after smoke passes ───
 
       - name: Log in to DockerHub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push manager image (multi-arch)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -224,7 +224,7 @@ jobs:
           echo "$ARCHS" | grep -q '^linux/amd64$' || { echo "::error::amd64 manifest missing"; exit 1; }
           echo "$ARCHS" | grep -q '^linux/arm64$' || { echo "::error::arm64 manifest missing"; exit 1; }
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
 
       - name: Push Helm charts to the OCI registry
         id: oci_charts

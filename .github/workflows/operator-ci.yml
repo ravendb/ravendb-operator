@@ -14,22 +14,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      GOTESTSUM_VERSION: "v1.12.3"
-      K8S_VER: "1.29.5"
-      ENVTEST_VERSION: "v0.0.0-20250308055145-5fe7bb3edc86"
+      GOTESTSUM_VERSION: "v1.13.0"
+      K8S_VER: "1.37.0"
+      ENVTEST_VERSION: "release-0.25"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
 
       - name: Cache gotestsum binary
         id: cache-gts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/go/bin/gotestsum
           key: ${{ runner.os }}-gotestsum-${{ hashFiles('go.mod') }}-${{ env.GOTESTSUM_VERSION }}
@@ -43,7 +43,7 @@ jobs:
 
       - name: Cache envtest assets
         id: cache-envtest
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.local/share/kubebuilder-envtest
           key: ${{ runner.os }}-envtest-${{ env.K8S_VER }}
@@ -52,7 +52,7 @@ jobs:
         run: echo "KUBEBUILDER_ASSETS=$(setup-envtest use -p path "${K8S_VER}")" >> "$GITHUB_ENV"
 
       - name: Cache Go build and module download
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/go-build
@@ -72,9 +72,9 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
 
       - name: Helm lint + template (operator chart)
         env:
@@ -127,12 +127,12 @@ jobs:
       F_PFX_B64: ${{ secrets.F_PFX_B64 }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Secrets setup
         uses: ./.github/actions/secrets-setup
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
 
       - name: Helm lint (cluster chart)
         env:
@@ -254,7 +254,7 @@ jobs:
       F_PFX_B64: ${{ secrets.F_PFX_B64 }}  
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Common E2E setup
         uses: ./.github/actions/common-setup
@@ -304,7 +304,7 @@ jobs:
       F_PFX_B64: ${{ secrets.F_PFX_B64 }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Common E2E setup
         uses: ./.github/actions/common-setup
@@ -340,7 +340,7 @@ jobs:
       F_PFX_B64: ${{ secrets.F_PFX_B64 }} 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Common E2E setup
         uses: ./.github/actions/common-setup
@@ -386,7 +386,7 @@ jobs:
       F_PFX_B64: ${{ secrets.F_PFX_B64 }} 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Common E2E setup
         uses: ./.github/actions/common-setup

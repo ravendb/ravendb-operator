@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	metallbFilePath       = "https://raw.githubusercontent.com/metallb/metallb/v0.14.3/config/manifests/metallb-native.yaml"
+	metallbFilePath       = "https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml"
 	metallbConfigFilePath = "test/e2e/manifests/metallb-config.yaml"
 	nginxIngressFilePath  = "test/e2e/manifests/nginx-ingress-ravendb.yaml"
 	TraefikValuesPath     = "test/e2e/manifests/traefik-values.yaml"
