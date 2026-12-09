@@ -136,6 +136,7 @@ For a deeper dive into each aspect of the spec, see the dedicated examples and d
   - NGINX: [examples/networking/external_access/nginx/README.md](examples/networking/external_access/nginx/readme.md)
 - **Storage options** [examples/storage/README.md](examples/storage/readme.md)
 - **Cluster bootstrapping** [examples/cluster/README.md](examples/cluster/readme.md)
+- **Nutanix Kubernetes Platform (NKP)** [examples/nutanix-nkp/readme.md](examples/nutanix-nkp/readme.md)
 
 Below is an **example** of a **Let's Encrypt–based** cluster using the **AWS-NLB** external access mode and **Perssist/Restoring Data**. 
 
@@ -228,11 +229,12 @@ spec:
 - Automatically rotated secrets upon server-certificate renewal
 
 #### Cluster Bootstrapper
-- Runs a short-lived Kubernetes `Job` to:
-  - Wait for all RavenDB pods to be running.
-  - Validate HTTPS reachability on all nodes.
-  - Register the ClusterAdmin client certificate on the leader node.
+- Runs a short-lived Kubernetes `Job`, with no internet access required, to:
+  - Wait until every node answers on its public URL.
   - Form the cluster (leader + members/watchers) based on `spec.nodes`.
+  - Rerun safely over existing data: nodes that already belong to the cluster are skipped, and a node that lost its data is rejoined.
+- Authenticates with the ClusterAdmin client certificate only. RavenDB nodes trust it from their first start through its thumbprint (`Security.WellKnownCertificates.Admin`), so server certificates need no Client Authentication usage. To replace the admin certificate later, register the new one in RavenDB before updating the Secret.
+- Every attempt runs in its own pod, and failed attempts stay in the namespace with their logs (`kubectl logs -l job-name=ravendb-cluster-init`). `BootstrapCompleted` turns `BootstrapFailed` only once the `Job` gives up retrying.
 - Declarative definition of node topology, URLs, and certificate references.
 
 #### External Access Management
@@ -250,9 +252,18 @@ spec:
   - AWS EBS / EBS-CSI
   - Azure Disk / Azure Disk CSI
   - Additional volumes (ConfigMap, Secret, PVC, emptyDir)
+- `spec.storage.deletionPolicy` decides what happens to the volumes when the `RavenDBCluster` is deleted: `Retain` (default) keeps them, so recreating the cluster resumes from the same data, and `Delete` removes them with the cluster.
 
 #### Environment Options
   - Ability to set environment variables on RavenDB pods via `spec.env` (for feature flags and advanced configuration).
+
+#### Resources and Scheduling
+- `spec.resources` sets CPU and memory requests and limits on every RavenDB pod, using the standard Kubernetes `ResourceRequirements` shape. Namespaces with a `ResourceQuota` reject pods without requests, so set them there.
+- The bootstrapper `Job` always declares small requests and a memory limit, so it schedules under quotas as well.
+- RavenDB nodes are spread across hosts and zones as evenly as the scheduler can (soft `topologySpreadConstraints` on `kubernetes.io/hostname` and `topology.kubernetes.io/zone`), so a single worker or zone failure takes down as few nodes as possible.
+- `spec.scheduling` adds `nodeSelector` and `tolerations` (dedicated node pools) and replaces the default spread with your own `topologySpreadConstraints`. A constraint without a `labelSelector` selects the RavenDB pods of the cluster. For example, `whenUnsatisfiable: DoNotSchedule` on `kubernetes.io/hostname` guarantees one node per worker.
+- Every cluster gets a `PodDisruptionBudget` (`ravendb-nodes`) that lets voluntary disruptions, such as node drains during platform upgrades, take down one RavenDB node at a time. Pods that are not ready can always be evicted, so a broken node never blocks a drain.
+- Changes to `spec.resources` reach a cluster that already finished bootstrapping together with the next RavenDB version upgrade, the same way other pod template changes do.
 
 #### Rolling Upgrades
 - Orchestrates rolling upgrades of RavenDB nodes.
@@ -265,6 +276,7 @@ spec:
 - Exposes a single lifecycle field, `.status.phase` (`Deploying`, `Running`, `Error`), plus a short `.status.message` explaining the current state.
 - Maintains detailed `.status.conditions[]` for `Ready`, `Progressing`, `Degraded`, and required health gates such as `CertificatesReady`, `LicensesValid`, `StorageReady`, `NodesHealthy`, `BootstrapCompleted`, and `ExternalAccessReady`.
 - Derives `phase` deterministically from these conditions and **emits Kubernetes Events** on every condition transition, so `kubectl describe ravendbclusters <name>` shows exactly what is blocking readiness and why.
+- RavenDB pods report `Ready` only once the server answers `/setup/alive` over HTTPS, so `NodesHealthy`, the disruption budget, and platform dashboards reflect the server rather than the container. The per-node Services keep routing to pods that are not ready, so traffic between RavenDB nodes never depends on the probe.
 
 #### Development and Testing Support
 - Local deployment via `make deploy` without requiring Helm or OLM.

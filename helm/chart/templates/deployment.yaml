@@ -32,6 +32,8 @@ spec:
       serviceAccountName: ravendb-operator-sa
       securityContext:
         runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       terminationGracePeriodSeconds: 10
       volumes:
         - name: cert
@@ -46,10 +48,18 @@ spec:
           args:
             - --leader-elect
             - --health-probe-bind-address=:8081
+            {{- if .Values.metrics.enabled }}
+            - --metrics-bind-address=:8443
+            {{- end }}
           ports:
             - name: webhook-server
               containerPort: 9443
               protocol: TCP
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: 8443
+              protocol: TCP
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /healthz
@@ -67,6 +77,10 @@ spec:
             capabilities:
               drop:
                 - ALL
+          {{- with .Values.controllerManager.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - name: cert
               mountPath: /tmp/k8s-webhook-server/serving-certs

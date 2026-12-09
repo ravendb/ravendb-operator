@@ -20,31 +20,6 @@ function convert_pfx_to_pem_and_key() {
     openssl pkcs12 -legacy -in "$pfx" -nocerts -nodes -out "$key_out" -passin pass:
 }
 
-function install_deps() {
-    mkdir -p "$HOME/bin"
-    curl -sL "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" \
-      -o "$HOME/bin/kubectl"
-    chmod +x "$HOME/bin/kubectl"
-    export PATH="$HOME/bin:$PATH"
-}
-
-
-function register_admin_cert() {
-    log "Registering Admin client certificate..."
-    local pfx_src="$CLIENT_PFX"
-    local first_tag="${TAGS%% *}"
-    local first_pod="ravendb-$(echo "$first_tag" | tr '[:upper:]' '[:lower:]')-0"
-    local ns="${POD_NAMESPACE:?POD_NAMESPACE is required}"
-
-    kubectl -n "$ns" exec -i "$first_pod" -- sh -c 'cat > /tmp/client.pfx && chmod 0644 /tmp/client.pfx' < "$pfx_src"
-
-  log "Registering client cert via rvn on first node..."
-    kubectl -n "$ns" exec -i "$first_pod" -- /usr/lib/ravendb/server/rvn admin-channel \
-    <<< 'trustClientCert client /tmp/client.pfx' >/dev/null 2>&1
-
-  log "Client cert registered on the first node."
-}
-
 function join_node_to_cluster() {
     local tag=$1
     local url=$2
@@ -59,7 +34,7 @@ function join_node_to_cluster() {
         "${CURL_CA_ARGS[@]}"
         "${COMMON_CURL_ARGS[@]}"
         -X PUT
-        -G "$LEADER_URL/admin/cluster/node"
+        -G "$CLUSTER_LEADER_URL/admin/cluster/node"
         --data-urlencode "url=$url"
         --data-urlencode "tag=$tag"
     )
@@ -126,6 +101,65 @@ function join_node_to_cluster() {
     done
 }
 
+function topology_of() {
+    local url=$1
+    curl -s -S --fail \
+        --cert "$CLIENT_CERT_PEM" \
+        --key "$CLIENT_KEY_PEM" \
+        "${CURL_CA_ARGS[@]}" \
+        "${COMMON_CURL_ARGS[@]}" \
+        "$url/cluster/topology" 2>/dev/null || true
+}
+
+function topology_id_of() {
+    topology_of "$1" | jq -r '.Topology.TopologyId // empty' 2>/dev/null || true
+}
+
+function node_is_passive() {
+    [[ "$(topology_of "$1" | jq -r '.CurrentState // empty' 2>/dev/null)" == "Passive" ]]
+}
+
+function current_leader_url() {
+    local leader_url
+    leader_url=$(topology_of "$LEADER_URL" | jq -r '.Topology.AllNodes[.Leader] // empty' 2>/dev/null || true)
+    echo "${leader_url:-$LEADER_URL}"
+}
+
+function node_belongs_to_cluster() {
+    local url=$1
+    local node_topology_id
+    node_topology_id=$(topology_id_of "$url")
+    [[ -n "$node_topology_id" && "$node_topology_id" == "$CLUSTER_TOPOLOGY_ID" ]]
+}
+
+function cluster_lists_tag() {
+    local tag=$1
+    topology_of "$CLUSTER_LEADER_URL" | jq -e --arg tag "$tag" \
+        '[(.Topology.Members // {}), (.Topology.Promotables // {}), (.Topology.Watchers // {})] | map(keys) | add | index($tag) != null' \
+        >/dev/null 2>&1
+}
+
+function remove_stale_node() {
+    local tag=$1
+
+    log "[$tag] is listed in the cluster topology but is not part of the cluster; removing the stale entry..."
+
+    local http_code
+    http_code=$(curl -s -S -o /dev/null -w "%{http_code}" \
+        --cert "$CLIENT_CERT_PEM" \
+        --key "$CLIENT_KEY_PEM" \
+        "${CURL_CA_ARGS[@]}" \
+        "${COMMON_CURL_ARGS[@]}" \
+        -X DELETE \
+        -G "$CLUSTER_LEADER_URL/admin/cluster/node" \
+        --data-urlencode "nodeTag=$tag")
+
+    if [[ ! "$http_code" =~ ^20[0-9]$ ]]; then
+        log "Failed to remove the stale entry of [$tag]. HTTP $http_code"
+        exit 1
+    fi
+}
+
 function bootstrap_leader_with_tag() {
     local first_tag="${TAGS%% *}"
     first_tag=${first_tag^^}
@@ -170,11 +204,8 @@ function tag_from_url() {
 
 log "=== Starting Cluster Initialization ==="
 
-SERVER_PFX="/ravendb/certs/server.pfx"
 CLIENT_PFX="/ravendb/client-certs/client.pfx"
 CA_CERT_PATH="/ravendb/ca-cert/ca.crt"
-SERVER_CERT_PEM="/tmp/server.pem"
-SERVER_KEY_PEM="/tmp/server.key"
 CLIENT_CERT_PEM="/tmp/client.pem"
 CLIENT_KEY_PEM="/tmp/client.key"
 
@@ -183,19 +214,33 @@ if [[ -f "$CA_CERT_PATH" ]]; then
     CURL_CA_ARGS=( --cacert "$CA_CERT_PATH" )
 fi
 
-convert_pfx_to_pem_and_key "$SERVER_PFX" "$SERVER_CERT_PEM" "$SERVER_KEY_PEM"
 convert_pfx_to_pem_and_key "$CLIENT_PFX" "$CLIENT_CERT_PEM" "$CLIENT_KEY_PEM"
 
-install_deps
+if node_is_passive "$LEADER_URL"; then
+    bootstrap_leader_with_tag
+else
+    log "The first node already belongs to a cluster; skipping the bootstrap."
+fi
 
-register_admin_cert
-
-bootstrap_leader_with_tag
+CLUSTER_LEADER_URL=$(current_leader_url)
+CLUSTER_TOPOLOGY_ID=$(topology_id_of "$CLUSTER_LEADER_URL")
+log "Cluster leader: $CLUSTER_LEADER_URL"
 
 IFS=' ' read -r -a member_urls <<< "$MEMBER_URLS"
 
 for url in "${member_urls[@]}"; do
     tag="$(tag_from_url "$url")"
+    tag=${tag^^}
+
+    if node_belongs_to_cluster "$url"; then
+        log "[$tag] is already a member of this cluster."
+        continue
+    fi
+
+    if cluster_lists_tag "$tag"; then
+        remove_stale_node "$tag"
+    fi
+
     join_node_to_cluster "$tag" "$url" false
     sleep 3
 done

@@ -21,7 +21,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/utils/pointer"
+	"k8s.io/utils/ptr"
 )
 
 func buildPodTemplateObjectMeta(labels map[string]string) metav1.ObjectMeta {
@@ -35,10 +35,10 @@ func buildPodTemplateObjectMeta(labels map[string]string) metav1.ObjectMeta {
 
 func buildContainerSecurityContext() *corev1.SecurityContext {
 	return &corev1.SecurityContext{
-		RunAsNonRoot:             pointer.Bool(true),
-		RunAsUser:                pointer.Int64(common.RavenDBUID),
-		RunAsGroup:               pointer.Int64(common.RavenDBGID),
-		AllowPrivilegeEscalation: pointer.Bool(false),
+		RunAsNonRoot:             ptr.To(true),
+		RunAsUser:                ptr.To(common.RavenDBUID),
+		RunAsGroup:               ptr.To(common.RavenDBGID),
+		AllowPrivilegeEscalation: ptr.To(false),
 		Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
 		SeccompProfile:           &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
 	}
@@ -48,10 +48,10 @@ func buildPodSecurityContext(sysctls ...corev1.Sysctl) *corev1.PodSecurityContex
 	fsGroupChangePolicy := corev1.FSGroupChangeOnRootMismatch
 
 	return &corev1.PodSecurityContext{
-		RunAsNonRoot:        pointer.Bool(true),
-		RunAsUser:           pointer.Int64(common.RavenDBUID),
-		RunAsGroup:          pointer.Int64(common.RavenDBGID),
-		FSGroup:             pointer.Int64(common.RavenDBGID),
+		RunAsNonRoot:        ptr.To(true),
+		RunAsUser:           ptr.To(common.RavenDBUID),
+		RunAsGroup:          ptr.To(common.RavenDBGID),
+		FSGroup:             ptr.To(common.RavenDBGID),
 		FSGroupChangePolicy: &fsGroupChangePolicy,
 		SeccompProfile:      &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
 		Sysctls:             sysctls,

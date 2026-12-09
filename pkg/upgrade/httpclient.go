@@ -20,24 +20,18 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
-	"encoding/pem"
 	"fmt"
 	"net/http"
 	"strings"
-
-	"golang.org/x/crypto/pkcs12"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	ravendbv1 "ravendb-operator/api/v1"
+	"ravendb-operator/pkg/common"
 )
 
-const (
-	clientPFXKey = "client.pfx"
-	clientPwdKey = "password"
-	caCRTKey     = "ca.crt"
-)
+const caCRTKey = "ca.crt"
 
 func BuildHTTPSClientFromCluster(ctx context.Context, kc client.Client, c *ravendbv1.RavenDBCluster) (*http.Client, error) {
 
@@ -51,7 +45,7 @@ func BuildHTTPSClientFromCluster(ctx context.Context, kc client.Client, c *raven
 		return nil, fmt.Errorf("get client cert secret %q: %w", c.Spec.ClientCertSecretRef, err)
 	}
 
-	pair, err := loadClientPair(clientSecret)
+	pair, err := common.ClientCertificate(clientSecret)
 	if err != nil {
 		return nil, err
 	}
@@ -82,32 +76,6 @@ func needsCA(c *ravendbv1.RavenDBCluster) (bool, error) {
 	default:
 		return false, fmt.Errorf("unsupported mode: %q", c.Spec.Mode)
 	}
-}
-
-func pfxToTLSCert(pfx []byte, password string) (tls.Certificate, error) {
-
-	blocks, err := pkcs12.ToPEM(pfx, password)
-	if err != nil {
-		return tls.Certificate{}, fmt.Errorf("decode client.pfx: %w", err)
-	}
-	var certPEM, keyPEM []byte
-	for _, b := range blocks {
-		if strings.Contains(b.Type, "PRIVATE KEY") {
-			keyPEM = append(keyPEM, pem.EncodeToMemory(b)...)
-		} else {
-			certPEM = append(certPEM, pem.EncodeToMemory(b)...)
-		}
-	}
-	return tls.X509KeyPair(certPEM, keyPEM)
-}
-
-func loadClientPair(secret corev1.Secret) (tls.Certificate, error) {
-	pfx, ok := secret.Data[clientPFXKey]
-	if !ok || len(pfx) == 0 {
-		return tls.Certificate{}, fmt.Errorf("client secret %q missing %q", secret.GetName(), clientPFXKey)
-	}
-	pass := string(secret.Data[clientPwdKey]) // allow empty password
-	return pfxToTLSCert(pfx, pass)
 }
 
 func loadCAPool(ctx context.Context, kc client.Client, c *ravendbv1.RavenDBCluster) (*x509.CertPool, error) {

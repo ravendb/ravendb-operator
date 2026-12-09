@@ -18,6 +18,7 @@ package resource
 
 import (
 	"context"
+	"fmt"
 
 	ravendbv1 "ravendb-operator/api/v1"
 	"ravendb-operator/pkg/common"
@@ -28,19 +29,39 @@ import (
 	client "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-type StatefulSetBuilder struct{}
+type StatefulSetBuilder struct {
+	reader client.Reader
+}
 
-func NewStatefulSetBuilder() PerNodeBuilder {
-	return &StatefulSetBuilder{}
+func NewStatefulSetBuilder(reader client.Reader) PerNodeBuilder {
+	return &StatefulSetBuilder{reader: reader}
 }
 
 
 func (b *StatefulSetBuilder) Build(ctx context.Context, cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode) (client.Object, error) {
-	return BuildStatefulSet(cluster, node)
+	adminCertificateThumbprint, err := b.adminCertificateThumbprint(ctx, cluster)
+	if err != nil {
+		return nil, err
+	}
+	return BuildStatefulSet(cluster, node, adminCertificateThumbprint)
+}
+
+func (b *StatefulSetBuilder) adminCertificateThumbprint(ctx context.Context, cluster *ravendbv1.RavenDBCluster) (string, error) {
+	var secret corev1.Secret
+	key := client.ObjectKey{Namespace: cluster.Namespace, Name: cluster.Spec.ClientCertSecretRef}
+	if err := b.reader.Get(ctx, key, &secret); err != nil {
+		return "", fmt.Errorf("get admin client certificate secret %q: %w", key.Name, err)
+	}
+
+	certificate, err := common.ClientCertificate(secret)
+	if err != nil {
+		return "", err
+	}
+	return common.CertificateThumbprint(certificate), nil
 }
 
 
-func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode) (*appsv1.StatefulSet, error) {
+func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode, adminCertificateThumbprint string) (*appsv1.StatefulSet, error) {
 	stsName := common.NodeResourceName(node.Tag)
 
 	replicas := int32(common.NumOfReplicas)
@@ -53,7 +74,7 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 	volumes := buildVolumes(cluster, node)
 	volumeMounts := buildVolumeMounts(cluster)
 
-	envVars, _ := buildEnvVars(cluster, node)
+	envVars, _ := buildEnvVars(cluster, node, adminCertificateThumbprint)
 
 	ipp := corev1.PullPolicy(cluster.Spec.ImagePullPolicy)
 
@@ -80,10 +101,13 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: buildPodTemplateObjectMeta(labels),
 				Spec: corev1.PodSpec{
-					Containers:         containers,
-					Volumes:            volumes,
-					Affinity:           affinity,
-					ServiceAccountName: common.RavenDbNodeServiceAccount,
+					Containers:                containers,
+					Volumes:                   volumes,
+					Affinity:                  affinity,
+					NodeSelector:              buildNodeSelector(cluster),
+					Tolerations:               buildTolerations(cluster),
+					TopologySpreadConstraints: buildTopologySpreadConstraints(cluster),
+					ServiceAccountName:        common.RavenDbNodeServiceAccount,
 
 					// Treat port 443 as unprivileged so RavenDB needs no capability.
 					SecurityContext: buildPodSecurityContext(corev1.Sysctl{
@@ -92,16 +116,29 @@ func BuildStatefulSet(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBN
 					}),
 				},
 			},
-			VolumeClaimTemplates: volumeClaims,
+			VolumeClaimTemplates:                 volumeClaims,
+			PersistentVolumeClaimRetentionPolicy: buildVolumeClaimRetentionPolicy(cluster),
 		},
 	}
 
 	return sts, nil
 }
 
+func buildVolumeClaimRetentionPolicy(cluster *ravendbv1.RavenDBCluster) *appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy {
+	whenDeleted := appsv1.RetainPersistentVolumeClaimRetentionPolicyType
+	if cluster.Spec.StorageSpec.DeletionPolicy == ravendbv1.VolumeDeletionPolicyDelete {
+		whenDeleted = appsv1.DeletePersistentVolumeClaimRetentionPolicyType
+	}
+
+	return &appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
+		WhenDeleted: whenDeleted,
+		WhenScaled:  appsv1.RetainPersistentVolumeClaimRetentionPolicyType,
+	}
+}
+
 
 func buildContainers(image string, env []corev1.EnvVar, ports []corev1.ContainerPort, mounts []corev1.VolumeMount, ipp corev1.PullPolicy, cluster *ravendbv1.RavenDBCluster) []corev1.Container {
-	rdbContainer := BuildRavenDBContainer(image, env, ports, mounts, ipp)
+	rdbContainer := BuildRavenDBContainer(image, env, ports, mounts, ipp, ravenDBResources(cluster))
 
 	// TODO: might use sidecars later
 	// sideCarContainers := BuildSidecarContainers(cluster.Spec.Sidecars, nil)
@@ -136,7 +173,7 @@ func buildStatefulsetAnnotations() map[string]string {
 }
 
 
-func buildEnvVars(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode) ([]corev1.EnvVar, error) {
+func buildEnvVars(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode, adminCertificateThumbprint string) ([]corev1.EnvVar, error) {
 	env := common.BuildCommonEnvVars(cluster, node)
 
 	switch cluster.Spec.Mode {
@@ -147,6 +184,8 @@ func buildEnvVars(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode)
 	case ravendbv1.ModeNone:
 		env = append(env, common.BuildSecureEnvVars(cluster)...)
 	}
+
+	env = append(env, common.BuildWellKnownAdminEnvVar(adminCertificateThumbprint))
 
 	env = append(env, common.BuildAdditionalEnvVars(cluster)...)
 

@@ -142,6 +142,31 @@ spec:
   #       - tag: a
   #         ip: 10.0.0.1
 
+  # Optional: CPU and memory requests/limits for every RavenDB pod.
+  # Namespaces with a ResourceQuota reject pods that declare none.
+  # resources:
+  #   requests:
+  #     cpu: "1"
+  #     memory: 2Gi
+  #   limits:
+  #     memory: 4Gi
+
+  # Optional: where RavenDB pods may run. Without topologySpreadConstraints the
+  # operator spreads the nodes across hosts and zones as evenly as it can.
+  # A constraint without a labelSelector selects this cluster's RavenDB pods.
+  # scheduling:
+  #   nodeSelector:
+  #     node-pool: databases
+  #   tolerations:
+  #     - key: dedicated
+  #       operator: Equal
+  #       value: ravendb
+  #       effect: NoSchedule
+  #   topologySpreadConstraints:
+  #     - maxSkew: 1
+  #       topologyKey: kubernetes.io/hostname
+  #       whenUnsatisfiable: DoNotSchedule
+
   # Required: storage configuration.
   storage:
     data:
@@ -166,3 +191,7 @@ spec:
     #     volumeSource:
     #       configMap:
     #         name: my-configmap
+
+    # Optional: Retain (default) keeps the volumes when the cluster is deleted,
+    # Delete removes them together with the cluster.
+    # deletionPolicy: Retain

@@ -155,16 +155,26 @@ func collectJobs(ctx context.Context, cli client.Client, ns string, cluster *rav
 		jobSucceeded := j.Status.Succeeded >= 1
 
 		facts = append(facts, JobFact{
-			Name:      j.Name,
-			Namespace: j.Namespace,
-			Succeeded: jobSucceeded,
-			Active:    j.Status.Active,
-			Failed:    j.Status.Failed,
-			Completed: jobSucceeded,
+			Name:           j.Name,
+			Namespace:      j.Namespace,
+			Succeeded:      jobSucceeded,
+			Active:         j.Status.Active,
+			Failed:         j.Status.Failed,
+			Completed:      jobSucceeded,
+			GaveUpRetrying: jobHasFailedCondition(j),
 		})
 	}
 
 	return facts, nil
+}
+
+func jobHasFailedCondition(job *batchv1.Job) bool {
+	for _, condition := range job.Status.Conditions {
+		if condition.Type == batchv1.JobFailed && condition.Status == corev1.ConditionTrue {
+			return true
+		}
+	}
+	return false
 }
 
 func collectPodsAndPVCRefs(ctx context.Context, cli client.Client, ns string, ownedSSUIDs map[string]struct{}) ([]PodFact, map[string]struct{}, map[string]struct{}, error) {

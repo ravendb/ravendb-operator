@@ -57,8 +57,9 @@ func BuildService(cluster *ravendbv1.RavenDBCluster, node ravendbv1.RavenDBNode)
 			Labels:    labels,
 		},
 		Spec: corev1.ServiceSpec{
-			Selector: selector,
-			Ports:    ports,
+			Selector:                 selector,
+			Ports:                    ports,
+			PublishNotReadyAddresses: true,
 		},
 	}
 

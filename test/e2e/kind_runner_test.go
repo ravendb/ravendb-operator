@@ -33,13 +33,14 @@ var (
 	webhookCertName       = "webhook-server-cert"
 	crdName               = "ravendbclusters.ravendb.ravendb.io"
 	timeout               = 240 * time.Second
-	certManagerFilePath   = "https://github.com/cert-manager/cert-manager/releases/download/v1.14.4/cert-manager.yaml"
-	localPathFilePath     = "https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.26/deploy/local-path-storage.yaml"
-	metallbFilePath       = "https://raw.githubusercontent.com/metallb/metallb/v0.14.3/config/manifests/metallb-native.yaml"
+	certManagerFilePath   = "https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml"
+	localPathFilePath     = "https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.38/deploy/local-path-storage.yaml"
+	metallbFilePath       = "https://raw.githubusercontent.com/metallb/metallb/v0.16.2/config/manifests/metallb-native.yaml"
 	metallbConfigFilePath = "test/e2e/manifests/metallb-config.yaml"
 	nginxIngressFilePath  = "test/e2e/manifests/nginx-ingress-ravendb.yaml"
 	crdBasePath           = "config/crd/bases"
 	crdDefaultPath        = "config/default"
+	admissionProbePath    = "test/e2e/manifests/admission-probe.yaml"
 	dockerfileName        = "Dockerfile"
 )
 
@@ -77,7 +78,7 @@ func TestMain(m *testing.M) {
 		testutil.ApplyManifest(metallbFilePath),
 		testutil.WaitForDeployment(controllerNS, metalLBNS, timeout),
 
-		testutil.ApplyManifest(metallbConfigFilePath),
+		testutil.ApplyManifestWhenAdmitted(metallbConfigFilePath, timeout),
 	}
 
 	if ingressController == "traefik" {
@@ -120,6 +121,7 @@ func TestMain(m *testing.M) {
 		testutil.PatchImagePullPolicyIfNotPresent(operatorNS, ctlMgrName),
 		testutil.DumpDeploymentImage(operatorNS, ctlMgrName),
 		testutil.WaitForDeployment(ctlMgrName, operatorNS, timeout),
+		testutil.WaitForAdmissionWebhook(admissionProbePath, timeout),
 	)
 
 	testenv.Setup(setup...)

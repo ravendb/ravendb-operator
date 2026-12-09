@@ -5,7 +5,7 @@ runs:
   using: "composite"
   steps:
   - name: Setup Go
-    uses: actions/setup-go@v5
+    uses: actions/setup-go@v7
     with:
       go-version-file: go.mod
       cache: false
@@ -17,7 +17,7 @@ runs:
       echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
 
   - name: Restore Go caches
-    uses: actions/cache@v4
+    uses: actions/cache@v6
     with:
       path: |
         ${{ env.GOMODCACHE }}
@@ -29,7 +29,7 @@ runs:
   - name: Install CLI tooling (kind, kubectl)
     shell: bash
     run: |
-      curl -sSL -o kind https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-amd64
+      curl -sSL -o kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
       curl -sSL -o kubectl https://dl.k8s.io/release/$(curl -sSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl
       chmod +x kind && sudo mv kind /usr/local/bin/kind
       chmod +x kubectl && sudo mv kubectl /usr/local/bin/kubectl

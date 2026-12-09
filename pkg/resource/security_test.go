@@ -78,7 +78,7 @@ func assertHardenedPod(t *testing.T, sc *corev1.PodSecurityContext) {
 }
 
 func TestStatefulSetHasHardenedSecurityContext(t *testing.T) {
-	sts, err := BuildStatefulSet(minimalCluster(), ravendbv1.RavenDBNode{Tag: "a"})
+	sts, err := BuildStatefulSet(minimalCluster(), ravendbv1.RavenDBNode{Tag: "a"}, "")
 	require.NoError(t, err)
 
 	podSpec := sts.Spec.Template.Spec

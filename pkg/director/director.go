@@ -50,16 +50,17 @@ type DefaultDirector struct {
 	perClusterActors []actor.PerClusterActor
 }
 
-func NewDefaultDirector() Director {
+func NewDefaultDirector(reader client.Reader) Director {
 	return &DefaultDirector{
 		perClusterActors: []actor.PerClusterActor{
 			actor.NewRBACActor(),
 			actor.NewIngressActor(resource.NewIngressBuilder()),
+			actor.NewPodDisruptionBudgetActor(resource.NewPodDisruptionBudgetBuilder()),
 			actor.NewBootstrapperActor(resource.NewJobBuilder()),
 			actor.NewHooksActor(),
 		},
 		perNodeActors: []actor.PerNodeActor{
-			actor.NewStatefulSetActor(resource.NewStatefulSetBuilder()),
+			actor.NewStatefulSetActor(resource.NewStatefulSetBuilder(reader)),
 			actor.NewServiceActor(resource.NewServiceBuilder()),
 		},
 	}
