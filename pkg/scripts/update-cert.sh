@@ -50,8 +50,10 @@ function update_secret {
     content=$(server_pfx_of_secret "$ns" "$secret_name")
     echo "New secret (first 80 chars): ${content:0:80}"
 
-    if [[ $previous_content == "$content" ]]; then
-        echo "ERROR: Kubernetes secret content did not change..."
+    # In self-signed mode every node saves the same certificate into one shared secret,
+    # so success is the secret holding the new certificate, not the secret having changed.
+    if [[ $content != "$new_cert" ]]; then
+        echo "ERROR: the $secret_name secret does not hold the new certificate"
         exit 111
     fi
 }

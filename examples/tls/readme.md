@@ -80,8 +80,7 @@ spec:
 RavenDB automates Let's Encrypt renewal:
 
 - Certificates are valid for 90 days.
-- Renewal begins 30 days prior to expiration.
-- Renewal requests are issued on the nearest upcoming Saturday.
+- Renewal starts when 30% of the certificate's lifetime is left, which is 27 days for a 90-day certificate.
 
 ✅ You don’t need to manually rotate certificates - RavenDB handles this seamlessly.
 More info: [Let's Encrypt Certificates in RavenDB](https://ravendb.net/docs/article-page/7.0/csharp/server/security/authentication/lets-encrypt-certificates).
@@ -188,7 +187,7 @@ On your development machine or CI/CD agents, import ca.crt into the OS trust sto
 When renewing or rotating your self-signed certificate:
 Ensure the new server.pfx:
 
-1. Is signed by the same CA as your currnet server certificate
+1. Is signed by the same CA as your current server certificate
 2. Includes the same wildcard CN and SANs.
 3. Is in PFX format.
 
@@ -197,7 +196,7 @@ Use RavenDB Admin API to replace the cluster certificate:
 ```bash
 sudo curl -X POST "https://a.example-selfsigned.development.run/admin/certificates/replace-cluster-cert" \
   --cert ./server.pem \
-  --key ..server.key \
+  --key ./server.key \
   -H "Content-Type: application/json" \
   -d '{
     "Certificate": "'"$(cat ./new-server.pfx | base64 -w 0)"'",
@@ -205,6 +204,7 @@ sudo curl -X POST "https://a.example-selfsigned.development.run/admin/certificat
   }'
 ```
 *  Once the request is accepted, RavenDB will initiate a coordinated certificate replacement across all nodes in the cluster.
+*  Each node then saves the new certificate into the Secret named by `clusterCertSecretRef`, so it survives pod restarts. You don't update that Secret yourself.
 
 ---
 
